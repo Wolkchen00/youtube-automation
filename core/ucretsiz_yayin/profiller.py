@@ -61,8 +61,8 @@ VARSAYILAN_PROFILLER: dict[str, dict] = {
     },
     "TheUnfinishedai": {
         "kanal": "aksam_dizisi",
-        # Kanal kimligi henuz kayitli degil; ad karsilastirmasi yapilir (@aksamdizisi).
-        "youtube_kanal_id": None,
+        # Kanal kimligi 25 Kas 2026 ilk YouTube izninde channels.list(mine) ile alindi.
+        "youtube_kanal_id": "UCQtDZzk66Um8Oz5er8AsV1A",
         "youtube_kanal_adi": "Akşam Dizisi",
         "ig_kullanici": "aksam.dizisi",
         "buffer_tiktok": "aksam.dizisi",
