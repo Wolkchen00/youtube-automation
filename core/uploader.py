@@ -539,6 +539,11 @@ def reconcile_async_upload(
     GONDERMEZ: Instagram/TikTok'a ikinci kez dusen bir gonderi, gec kalmis bir
     onaydan cok daha pahalidir.
     """
+    from . import ucretsiz_yayin
+
+    if ucretsiz_yayin.sahiplenir(request_id):
+        # Ucretsiz yolun bekleyen isi (Buffer gonderisi / IG kabi): Upload-Post'a SORULMAZ.
+        return ucretsiz_yayin.reconcile_async_upload(platform, request_id=request_id, job_id=job_id)
     lookup_key = "request_id" if request_id else "job_id"
     lookup_value = request_id or job_id
     if not lookup_value:
@@ -742,6 +747,37 @@ def _confirm_async_upload(
         poll_index += 1
 
 
+def _duplicate_title_blocked(user: str, platform: str, published_title: str,
+                             allow_duplicate_title: bool) -> bool:
+    """Mukerrer-baslik kapisi: True ise yukleme YAPILMAZ. Iki yayin yolu da bunu kullanir.
+
+    Yalniz YouTube: kanal gorunurlugumuz orada var, ve YouTube gecip IG/TikTok
+    dustugunde yapilan yeniden deneme tum yayini degil sadece YouTube'u atlamali.
+    Kapi, YAYINLANACAK basligi karsilastirmali. Eskiden tam `title`
+    karsilastiriliyordu ama gonderilen `title[:TITLE_LIMIT]` idi: 100 haneli
+    mevcut bir baslik, sonuna herhangi bir ek gelmis haliyle yeniden
+    gonderildiginde tam metin listede bulunmuyor, kapi aciliyor ve video
+    kirpilarak AYNI baslikla ikinci kez yayinlaniyordu.
+    """
+    if str(platform).strip().lower() != "youtube" or allow_duplicate_title:
+        return False
+    kanal_basliklari = channel_recent_titles(user)
+    if kanal_basliklari is None:
+        logger.warning(
+            "⚠️ Kanal dogrulanamadi; mukerrer kontrolu atlandi ve yayina "
+            "devam ediliyor."
+        )
+        return False
+    if normalize_title(published_title) in kanal_basliklari:
+        logger.error(
+            f"❌ Mukerrer baslik: '{published_title}' bu kanalda zaten var; "
+            "YouTube yuklemesi ATLANDI. Bilerek ikinci kez yayinlamak icin "
+            "allow_duplicate_title=True."
+        )
+        return True
+    return False
+
+
 def upload_to_platform(
     video_path: Path,
     title: str,
@@ -752,9 +788,16 @@ def upload_to_platform(
     tags: str = "",
     social_caption: str = "",
     first_comment: str = "",
-    allow_duplicate_title: bool = False
+    allow_duplicate_title: bool = False,
+    *,
+    yayin_secenekleri=None,
 ) -> dict | None:
     """Upload video to a single platform via Upload-Post.com.
+
+    UCRETSIZ YOL: `UCRETSIZ_YAYIN` ortam degiskeni bu profil/platformu seciyorsa
+    cagri core.ucretsiz_yayin'a (YouTube API, Instagram Graph, Buffer) devredilir;
+    anahtar yoksa ya da bossa davranis bit bit eskisiyle ayni. `yayin_secenekleri`
+    (zamanlama, kapak, oynatma listesi, deneme reels ...) yalniz o yolda kullanilir.
 
     social_caption (opt-in): IG/TikTok'ta post caption'i olan UZUN metin.
     Global 'description' bu iki platformda YOK sayilir; caption tavani 2.200.
@@ -765,6 +808,15 @@ def upload_to_platform(
     parametre kabul ediliyor, yanitta `post_title` olarak geri geliyor, Instagram'a
     ise `title` iniyor. Bu yuzden caption her iki alana da yaziliyor.
     Olcum 2026-09-22, canli kanit reel Ddj2SZ9jPWj. Bkz. tests/test_ig_caption_alani.py"""
+    from . import ucretsiz_yayin
+
+    if ucretsiz_yayin.secili_mi(user, platform):
+        return ucretsiz_yayin.upload_to_platform(
+            video_path, title, description, user, platform, privacy, tags,
+            social_caption, first_comment, allow_duplicate_title,
+            yayin_secenekleri=yayin_secenekleri,
+        )
+
     if not UPLOAD_POST_API_KEY:
         logger.error("❌ UPLOAD_POST_API_KEY not set!")
         return None
@@ -773,29 +825,10 @@ def upload_to_platform(
         logger.error(f"❌ Video not found: {video_path}")
         return None
 
-    # Mukerrer-baslik kapisi. Yalniz YouTube: kanal gorunurlugumuz orada var, ve
-    # YouTube gecip IG/TikTok dustugunde yapilan yeniden deneme tum yayini degil
-    # sadece YouTube'u atlamali.
-    # Kapi, YAYINLANACAK basligi karsilastirmali. Eskiden tam `title`
-    # karsilastiriliyordu ama gonderilen `title[:TITLE_LIMIT]` idi: 100 haneli
-    # mevcut bir baslik, sonuna herhangi bir ek gelmis haliyle yeniden
-    # gonderildiginde tam metin listede bulunmuyor, kapi aciliyor ve video
-    # kirpilarak AYNI baslikla ikinci kez yayinlaniyordu.
+    # Mukerrer-baslik kapisi (ayrintisi _duplicate_title_blocked'ta).
     published_title = title[:TITLE_LIMIT]
-    if str(platform).strip().lower() == "youtube" and not allow_duplicate_title:
-        kanal_basliklari = channel_recent_titles(user)
-        if kanal_basliklari is None:
-            logger.warning(
-                "⚠️ Kanal dogrulanamadi; mukerrer kontrolu atlandi ve yayina "
-                "devam ediliyor."
-            )
-        elif normalize_title(published_title) in kanal_basliklari:
-            logger.error(
-                f"❌ Mukerrer baslik: '{published_title}' bu kanalda zaten var; "
-                "YouTube yuklemesi ATLANDI. Bilerek ikinci kez yayinlamak icin "
-                "allow_duplicate_title=True."
-            )
-            return None
+    if _duplicate_title_blocked(user, platform, published_title, allow_duplicate_title):
+        return None
 
     # Büyük dosya → akış ortasında kesilme (10054). Gerekirse sıkıştırılmış kopya yükle.
     video_path = _delivery_copy(Path(video_path))

@@ -65,6 +65,18 @@ def _gemini_yoklamasi_aga_cikmasin(request, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _ucretsiz_yayin_anahtari_kapali(monkeypatch):
+    """Gelistiricinin ortamindaki UCRETSIZ_YAYIN anahtari testlere sizmasin.
+
+    Upload-Post yolunu sinayan eski testler anahtar yokken kosar; ucretsiz yolu
+    sinayan testler anahtari kendileri acar.
+    """
+    for ad in ("UCRETSIZ_YAYIN", "UCRETSIZ_YAYIN_PROFILLER", "UCRETSIZ_YAYIN_BARINDIRMA",
+               "BUFFER_API_KEY", "BUFFER_API_KEY_2", "BUFFER_ORG_ID"):
+        monkeypatch.delenv(ad, raising=False)
+
+
+@pytest.fixture(autouse=True)
 def _eski_series_data_kokunu_izole_et(tmp_path_factory, monkeypatch):
     """Eski series_data/ kokunde SERI OLMAYAN dizinleri ve yeni-slug dususunu tmp'ye cevir.
 
