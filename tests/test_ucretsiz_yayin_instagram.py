@@ -225,3 +225,47 @@ def test_reels_uyum_kontrolu():
     hizli = json.loads(json.dumps(iyi))
     hizli["streams"][0]["avg_frame_rate"] = "120/1"
     assert not instagram.uyumlu_mu(hizli)
+
+
+# ------------------------------------------------------------------ faz 2: kapak dosyasi, mutabakat yardimcisi
+
+def test_kapak_dosyasi_yayin_aninda_barindirilip_cover_url_olur(http, video, tmp_path, monkeypatch):
+    _temel(http)
+    kapak = tmp_path / "kapak.jpg"
+    kapak.write_bytes(b"\xff\xd8jpeg")
+    gelen = []
+    monkeypatch.setattr(barindirma, "gorsel_adresi", lambda d: gelen.append(str(d)) or "https://depo.ornek/k.jpg")
+    _paylas(video, yayin_secenekleri={"ig_kapak_dosya": str(kapak)})
+    _, _, kw = http.bul("POST", f"{HESAP}/media$")[0]
+    assert kw["data"]["cover_url"] == "https://depo.ornek/k.jpg" and gelen == [str(kapak)]
+
+
+def test_kapak_barindirilamazsa_kapaksiz_paylasilir_ve_uyari(http, video, tmp_path, monkeypatch):
+    _temel(http)
+    monkeypatch.setattr(barindirma, "gorsel_adresi", lambda d: None)
+    sonuc = _paylas(video, yayin_secenekleri={"ig_kapak_dosya": str(tmp_path / "yok.jpg")})
+    _, _, kw = http.bul("POST", f"{HESAP}/media$")[0]
+    assert "cover_url" not in kw["data"]
+    assert any("kapak" in u for u in sonuc["warnings"])
+
+
+def test_gorsel_adresi_kie_sonra_catbox_resim_turuyle(tmp_path, monkeypatch):
+    sahte = SahteHTTP()
+    monkeypatch.setattr(ortak, "_gonder", sahte)
+    kapak = tmp_path / "k.png"
+    kapak.write_bytes(b"png")
+    monkeypatch.setattr(barindirma, "_kie", lambda d: None)
+    sahte.ekle("POST", "catbox.moe/user/api.php", Yanit(200, text="https://files.catbox.moe/k.png"))
+    sahte.ekle("GET", "files.catbox.moe/k.png", Yanit(200, text="", headers={"Content-Type": "image/png"}))
+    assert barindirma.gorsel_adresi(kapak) == "https://files.catbox.moe/k.png"
+    _, _, kw = sahte.bul("POST", "catbox.moe")[0]
+    assert kw["files"]["fileToUpload"][2] == "image/png"
+
+
+def test_caption_ile_bul_zaman_ve_metin_eslesir(http):
+    http.ekle("GET", "v23.0/me/media", Yanit(200, {"data": [
+        {"id": "ESKI", "caption": "Kanca  \n\n#dizi", "timestamp": "2026-11-26T10:00:00+0000"},
+        {"id": "YENI", "caption": "Kanca\n\n#dizi", "timestamp": "2026-11-27T16:01:00+0000"}]}))
+    sonra = datetime(2026, 11, 27, 15, 55, tzinfo=timezone.utc)
+    assert instagram.caption_ile_bul(IG_ANAHTAR, "Kanca \n\n #dizi", sonra)["id"] == "YENI"
+    assert instagram.caption_ile_bul(IG_ANAHTAR, "baska metin", sonra) is None

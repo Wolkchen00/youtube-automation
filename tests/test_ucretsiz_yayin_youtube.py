@@ -306,3 +306,33 @@ def test_secenek_adi_yanlissa_istek_atilmaz(http, video):
     assert _yukle(video, yayin_secenekleri={"zamann": "2026-12-01T19:00:00Z"}) is None
     assert http.cagrilar == []
     assert ucretsiz_yayin.YayinSecenekleri.coz({"kapak": "a.jpg"}).kapak == "a.jpg"
+
+
+# ------------------------------------------------------------------ faz 2: bekci yardimcilari
+
+def _oturum(http):
+    http.ekle("POST", "oauth2.googleapis.com/token", Yanit(200, {"access_token": ERISIM, "expires_in": 3599}))
+    return youtube.Oturum(_belirtec())
+
+
+def test_video_durumu_ve_silinmis_video(http):
+    oturum = _oturum(http)
+    http.ekle("GET", "/youtube/v3/videos", Yanit(200, {"items": [{"id": "V1", "status": {
+        "privacyStatus": "private", "publishAt": "2026-11-27T16:00:00Z"}}]}), Yanit(200, {"items": []}))
+    assert youtube.video_durumu(oturum, "V1")["privacyStatus"] == "private"
+    assert youtube.video_durumu(oturum, "V1") is None
+
+
+def test_kendi_yorumu_kanal_ve_metinle_eslesir_sayfalar(http):
+    oturum = _oturum(http)
+
+    def _yorum(yid, kanal, metin):
+        return {"id": yid, "snippet": {"topLevelComment": {"id": yid, "snippet": {
+            "authorChannelId": {"value": kanal}, "textOriginal": metin}}}}
+
+    http.ekle("GET", "/youtube/v3/commentThreads",
+              Yanit(200, {"items": [_yorum("A", "UCbaska", "Sen olsan?")], "nextPageToken": "S2"}),
+              Yanit(200, {"items": [_yorum("B", KANAL, "Sen  olsan?")]}))
+    assert youtube.kendi_yorumu(oturum, "V1", KANAL, "Sen olsan?") == "B"
+    ikinci = http.bul("GET", "/youtube/v3/commentThreads")[1][2]["params"]
+    assert ikinci["pageToken"] == "S2" and ikinci["videoId"] == "V1"

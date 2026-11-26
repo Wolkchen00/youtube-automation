@@ -52,6 +52,8 @@ class YayinSecenekleri:
     ig_deneme: True / "SS_PERFORMANCE" / "MANUAL" = deneme reels (trial_params).
     ig_akisa_paylas: share_to_feed (deneme reels'te gonderilmez).
     ig_kapak_url, ig_kapak_ms: cover_url / thumb_offset.
+    ig_kapak_dosya: yerel kapak gorseli; yayin aninda barindirilir ve cover_url olur
+        (ig_kapak_url verilmisse o kullanilir).
     ig_kullanici_etiketleri: Reels user_tags (kullanici adlari).
     ig_ortak_hesaplar: collaborators.
     tiktok_kapak_ms: Buffer thumbnailOffset (kapak karesi, ms).
@@ -69,6 +71,7 @@ class YayinSecenekleri:
     ig_akisa_paylas: bool = True
     ig_kapak_url: str | None = None
     ig_kapak_ms: int | None = None
+    ig_kapak_dosya: str | None = None
     ig_kullanici_etiketleri: tuple = field(default_factory=tuple)
     ig_ortak_hesaplar: tuple = field(default_factory=tuple)
     tiktok_kapak_ms: int | None = None

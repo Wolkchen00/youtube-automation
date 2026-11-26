@@ -144,15 +144,16 @@ def _deneme_stratejisi(deger) -> str | None:
     return metin
 
 
-def kap_verisi(adres: str, caption: str, sec) -> dict:
+def kap_verisi(adres: str, caption: str, sec, kapak_url: str | None = None) -> dict:
     veri = {"media_type": "REELS", "video_url": adres, "caption": caption,
             "share_to_feed": "true" if sec.ig_akisa_paylas else "false"}
     strateji = _deneme_stratejisi(sec.ig_deneme)
     if strateji:
         veri.pop("share_to_feed")  # deneme reel profilde/akista gorunmez (HYC)
         veri["trial_params"] = json.dumps({"graduation_strategy": strateji})
-    if sec.ig_kapak_url:
-        veri["cover_url"] = sec.ig_kapak_url
+    kapak_url = kapak_url or sec.ig_kapak_url
+    if kapak_url:
+        veri["cover_url"] = kapak_url
     if sec.ig_kapak_ms is not None:
         veri["thumb_offset"] = str(int(sec.ig_kapak_ms))
     if sec.ig_kullanici_etiketleri:
@@ -215,6 +216,11 @@ def yayinla(video_path: Path, baslik: str, kullanici: str, social_caption: str,
     if sec.yapay_zeka:
         uyarilar.append("Instagram API'si yapay zeka etiketini desteklemiyor; etiket konmadi")
     taban = IG_DENEME_API if _deneme_stratejisi(sec.ig_deneme) else IG_API
+    kapak_url = sec.ig_kapak_url
+    if not kapak_url and getattr(sec, "ig_kapak_dosya", None):
+        kapak_url = barindirma.gorsel_adresi(sec.ig_kapak_dosya)
+        if not kapak_url:
+            uyarilar.append("Instagram kapak gorseli barindirilamadi; kapaksiz paylasildi")
 
     kap_id = None
     barindirma_adi = None
@@ -223,7 +229,8 @@ def yayinla(video_path: Path, baslik: str, kullanici: str, social_caption: str,
         denenen = 0
         for adres, servis in barindirma.adresler(kopya):
             denenen += 1
-            kap = cagri("POST", f"{taban}/{hesap_id}/media", tok, data=kap_verisi(adres, caption, sec))
+            kap = cagri("POST", f"{taban}/{hesap_id}/media", tok,
+                        data=kap_verisi(adres, caption, sec, kapak_url))
             aday = str(kap.get("id") or "")
             if not aday:
                 raise ortak.YayinHatasi("Instagram kap kimligi donmedi")
@@ -302,6 +309,28 @@ def mutabakat(profil: dict, kap_id: str) -> tuple[str, str, dict | None]:
     if kod in ("FINISHED", "ERROR", "EXPIRED"):
         return "failure", f"kap {kod}, gonderi olusmadi", durum
     return "pending", f"kap durumu {kod or 'belirsiz'}", durum
+
+
+def son_gonderiler(tok: str, limit: int = 25) -> list[dict]:
+    """Hesabin son gonderileri (id, caption, timestamp, permalink). Bekci mutabakati icin."""
+    veri = cagri("GET", f"{IG_API}/me/media", tok,
+                 params={"fields": "id,caption,timestamp,permalink", "limit": str(int(limit))})
+    return [m for m in veri.get("data") or [] if isinstance(m, dict)]
+
+
+def caption_ile_bul(tok: str, caption: str, sonra) -> dict | None:
+    """`sonra` anindan (UTC datetime) sonra ayni caption'la paylasilmis gonderi."""
+    hedef = " ".join(str(caption or "").split())
+    for medya in son_gonderiler(tok):
+        try:
+            zaman = ortak.zaman_coz(str(medya.get("timestamp") or "").replace("+0000", "+00:00"))
+        except ortak.YayinHatasi:
+            zaman = None
+        if zaman is not None and sonra is not None and zaman < sonra:
+            continue
+        if " ".join(str(medya.get("caption") or "").split()) == hedef:
+            return medya
+    return None
 
 
 def anahtar_yenile(tok: str) -> tuple[str, int]:

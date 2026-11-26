@@ -347,6 +347,46 @@ def _ilk_yorum(oturum: Oturum, video_id: str, kanal_id: str, metin: str) -> tupl
     return f"ilk yorum yazilamadi: HTTP {r.status_code} {neden} {mesaj}".strip(), None
 
 
+def ilk_yorum_yaz(oturum: Oturum, video_id: str, kanal_id: str, metin: str) -> tuple[str, str | None]:
+    """('ok' | hata metni, yorum kimligi). Bekci zamanli videonun ilk yorumunu buradan yazar."""
+    return _ilk_yorum(oturum, video_id, kanal_id, metin)
+
+
+def video_durumu(oturum: Oturum, video_id: str) -> dict | None:
+    """videos.list(status): {'privacyStatus', 'uploadStatus', 'publishAt'} ya da video yoksa None."""
+    r = oturum.cagri("GET", f"{YT_API}/videos", params={"part": "status", "id": video_id}, timeout=60)
+    if r.status_code != 200:
+        raise _hata(r, "video durumu")
+    ogeler = ortak.json_govde(r).get("items") or []
+    return dict(ogeler[0].get("status") or {}) if ogeler else None
+
+
+def kendi_yorumu(oturum: Oturum, video_id: str, kanal_id: str, metin: str) -> str | None:
+    """Kanalin bu videoya ayni metinli ust duzey yorumu var mi (mukerrer ilk yorum emniyeti)."""
+    hedef = " ".join(str(metin or "").split())
+    sayfa = None
+    for _ in range(3):
+        params = {"part": "snippet", "videoId": video_id, "maxResults": "100", "order": "time",
+                  "textFormat": "plainText"}
+        if sayfa:
+            params["pageToken"] = sayfa
+        r = oturum.cagri("GET", f"{YT_API}/commentThreads", params=params, timeout=60)
+        if r.status_code != 200:
+            raise _hata(r, "yorum listesi")
+        govde = ortak.json_govde(r)
+        for oge in govde.get("items") or []:
+            yorum = ((oge.get("snippet") or {}).get("topLevelComment") or {})
+            ozet = yorum.get("snippet") or {}
+            yazar = ((ozet.get("authorChannelId") or {}).get("value")) or ""
+            metin_ = ozet.get("textOriginal") or ozet.get("textDisplay") or ""
+            if yazar == kanal_id and " ".join(str(metin_).split()) == hedef:
+                return str(yorum.get("id") or oge.get("id") or "") or None
+        sayfa = govde.get("nextPageToken")
+        if not sayfa:
+            return None
+    return None
+
+
 def yayinla(video_path: Path, baslik: str, aciklama: str, gizlilik: str, etiketler,
             ilk_yorum: str, sec, profil: dict) -> dict | None:
     zaman = ortak.zaman_coz(sec.zaman)

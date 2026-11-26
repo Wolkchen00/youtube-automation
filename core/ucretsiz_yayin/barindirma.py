@@ -49,9 +49,9 @@ def _kie(dosya: Path) -> str | None:
     return kie_api.upload_file_to_kie(dosya, upload_path="ucretsiz-yayin")
 
 
-def _form_yukle(url: str, veri: dict, alan: str, dosya: Path, oku) -> str | None:
+def _form_yukle(url: str, veri: dict, alan: str, dosya: Path, oku, tur: str = "video/mp4") -> str | None:
     with open(dosya, "rb") as f:
-        r = ortak.istek("POST", url, data=veri, files={alan: (dosya.name, f, "video/mp4")},
+        r = ortak.istek("POST", url, data=veri, files={alan: (dosya.name, f, tur)},
                         headers=TARAYICI, timeout=(20, 600))
     if r.status_code != 200:
         logger.warning(f"barindirma: {url.split('/')[2]} HTTP {r.status_code}")
@@ -71,9 +71,9 @@ def _litterbox(dosya: Path) -> str | None:
                        lambda r: r.text.strip())
 
 
-def _catbox(dosya: Path) -> str | None:
+def _catbox(dosya: Path, tur: str = "video/mp4") -> str | None:
     return _form_yukle("https://catbox.moe/user/api.php", {"reqtype": "fileupload"},
-                       "fileToUpload", dosya, lambda r: r.text.strip())
+                       "fileToUpload", dosya, lambda r: r.text.strip(), tur)
 
 
 SAGLAYICILAR = {"kie": _kie, "uguu": _uguu, "litterbox": _litterbox, "catbox": _catbox}
@@ -131,3 +131,23 @@ def adresler(dosya, en_az_sure: timedelta | None = None,
             continue
         logger.info(f"barindirma: video {ad} uzerinde herkese acik")
         yield adres, ad
+
+
+def gorsel_adresi(dosya) -> str | None:
+    """Kapak gorseli (JPEG/PNG) icin herkese acik adres: kie, olmazsa catbox. Olmazsa None.
+
+    Instagram Reels kapagi dosya kabul etmez, `cover_url` ister (Upload-Post `cover_image`
+    dosyasini kendisi barindiriyordu)."""
+    dosya = Path(dosya)
+    if not dosya.is_file():
+        return None
+    tur = "image/png" if dosya.suffix.lower() == ".png" else "image/jpeg"
+    for ad, yukle in (("kie", _kie), ("catbox", lambda d: _catbox(d, tur))):
+        try:
+            adres = yukle(dosya)
+        except (ortak.YayinHatasi, OSError, ValueError, KeyError, IndexError, TypeError) as hata:
+            logger.warning(f"barindirma (kapak): {ad} olmadi ({ortak.maskele(type(hata).__name__)})")
+            continue
+        if adres and erisilebilir(adres):
+            return adres
+    return None

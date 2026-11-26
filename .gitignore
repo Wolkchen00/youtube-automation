@@ -24,6 +24,8 @@ client_secret_*.json
 youtube_token_*.json
 _gen_token.py
 secrets_local/
+# Ucretsiz yayin yerel bekcisinin kuyrugu, video kopyalari ve defterleri (yalniz bu PC)
+yerel_kuyruk/
 
 kie_reservations.json
 kie_reservations.lock
