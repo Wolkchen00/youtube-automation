@@ -5,7 +5,16 @@
   python -m core.ucretsiz_yayin baglan-yt <profil> --istemci <client_secret.json>
         # BIR KEZ: tarayicida YouTube izni (dogru kanali sec). Belirtec secrets_local/'a yazilir.
   python -m core.ucretsiz_yayin ig-kaydet <profil> # BIR KEZ: Meta panelinden alinan anahtari gizli yapistir
-  python -m core.ucretsiz_yayin ig-yenile          # dosyadaki IG anahtarlarini 7 gunde bir yeniler
+  python -m core.ucretsiz_yayin ig-yenile [--github] # dosyadaki IG anahtarlarini 7 gunde bir yeniler
+        # --github: yenilenen anahtari GitHub secret'ina da yazar (gh secret set, deger stdin'den)
+
+Faz 2 (yazan komutlar; hepsinin --kuru secenegi var):
+  python -m core.ucretsiz_yayin yayinla --profil P --platform youtube,instagram,tiktok --video V ...
+        # baska depolar icin tek kapi (yayinla_komutu.py); ileri saatli IG ve YT ilk yorumu kuyruga
+  python -m core.ucretsiz_yayin bekci [--github] [--kuru]   # yerel bekcinin bir turu (bekci.py)
+  python -m core.ucretsiz_yayin kuyruk [liste|yeniden ID|iptal ID]
+  python -m core.ucretsiz_yayin oto-mesaj [liste|ekle ...|sil ID|kos [--kuru]]
+  python -m core.ucretsiz_yayin olcum --profil P [--youtube ID] [--instagram ID] [--tiktok ID]  # salt okuma
 """
 from __future__ import annotations
 
@@ -14,7 +23,7 @@ import getpass
 import json
 import os
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from . import ANAHTAR_ENV, PLATFORMLAR, ortak, profiller, secili_mi
 
@@ -91,7 +100,8 @@ def _baglan_yt(profil_adi: str, istemci: str) -> int:
 
 
 def _durum_dosyasi(profil):
-    return profiller.SECRETS_DIR / f"ig_yayin_{profil['kanal']}_durum.json"
+    from . import anahtar_yenile
+    return anahtar_yenile.durum_dosyasi(profil)
 
 
 def _ig_kaydet(profil_adi: str) -> int:
@@ -122,35 +132,72 @@ def _ig_kaydet(profil_adi: str) -> int:
     return 0
 
 
-def _ig_yenile() -> int:
-    from . import instagram
+def _ig_yenile(github: bool = False) -> int:
+    from . import anahtar_yenile
 
-    for ad, profil in profiller.profiller().items():
-        dosya = profiller.ig_belirtec_dosya(profil)
-        if not dosya.is_file():
-            continue
-        durum_yolu = _durum_dosyasi(profil)
-        durum = json.loads(durum_yolu.read_text(encoding="utf-8")) if durum_yolu.is_file() else {}
-        son = durum.get("yenilendi")
-        if son and datetime.now() - datetime.fromisoformat(son) < timedelta(days=7):
-            print(f"{ad}: yenilemeye gerek yok (son {son})")
-            continue
-        tok = dosya.read_text(encoding="utf-8").strip()
-        ortak.gizli_kaydet(tok)
-        try:
-            yeni, sure = instagram.anahtar_yenile(tok)
-        except ortak.YayinHatasi as hata:
-            print(f"{ad}: yenilenemedi: {ortak.maskele(hata)}")
-            continue
-        dosya.write_text(yeni, encoding="utf-8")
-        durum_yolu.write_text(json.dumps({"yenilendi": datetime.now().isoformat(timespec="seconds"),
-                                          "gecerlilik_gun": round(sure / 86400)}), encoding="utf-8")
-        print(f"{ad}: yenilendi ({round(sure / 86400)} gun). GitHub kopyasi icin: gh secret set "
-              f"{profiller.ig_belirtec_env(profil)} -R {DEPO} < secrets_local/{dosya.name}")
+    sonuclar = anahtar_yenile.ig_yenile(github=github)
+    return 1 if any("yenilenemedi" in s or "YAZILAMADI" in s for s in sonuclar.values()) else 0
+
+
+def _kuyruk(a) -> int:
+    from . import bekci, kuyruk
+
+    if a.islem == "liste":
+        print(bekci.durum_metni())
+        return 0
+    if not a.id:
+        sys.exit("is kimligi gerekli (kuyruk liste ciktisindaki id)")
+    kayit = kuyruk.yeniden(a.id) if a.islem == "yeniden" else kuyruk.iptal(a.id)
+    print(f"{kayit['id']}: {kayit['durum']}")
+    return 0
+
+
+def _oto_mesaj(a) -> int:
+    from . import oto_mesaj
+
+    if a.islem == "liste":
+        for t in oto_mesaj.liste():
+            cevap = t.get("cevaplanan") or {}
+            belirsiz = sum(1 for c in cevap.values() if c.get("durum") != "gonderildi")
+            print(f"{t['id']}  bitis {t.get('bitis')}  anahtar {','.join(t.get('anahtarlar') or [])}  "
+                  f"cevaplanan {len(cevap)} (dogrulanmamis {belirsiz})  atlanan {len(t.get('atlanan') or {})}")
+        return 0
+    if a.islem == "sil":
+        print("silindi" if oto_mesaj.sil(a.id or "") else "bulunamadi")
+        return 0
+    if a.islem == "kos":
+        from . import bekci
+        bekci.anahtarlari_yukle()
+        print(json.dumps(oto_mesaj.tur(kuru=a.kuru), ensure_ascii=False))
+        return 0
+    dugmeler = []
+    for d in a.dugme or []:
+        baslik, _, url = d.partition("=")
+        dugmeler.append({"title": baslik.strip(), "url": url.strip()})
+    try:
+        t = oto_mesaj.ekle(a.profil, a.medya, [x for x in (a.anahtar or "").split(",")], a.mesaj,
+                           dugmeler=dugmeler, gun=a.gun, sablon=a.sablon)
+    except ortak.YayinHatasi as hata:
+        sys.exit(f"kurulamadi: {ortak.maskele(hata)}")
+    print(f"takipci kuruldu: {t['id']} (bitis {t['bitis']})")
+    return 0
+
+
+def _olcum(a) -> int:
+    from . import bekci, olcum
+
+    bekci.anahtarlari_yukle()
+    profil = profiller.profil_bul(a.profil)
+    if profil is None:
+        sys.exit(f"profil tanimsiz: {a.profil}")
+    kimlikler = {p: list(getattr(a, p) or []) for p in PLATFORMLAR if getattr(a, p)}
+    print(json.dumps(olcum.topla(profil, kimlikler), ensure_ascii=False, indent=2))
     return 0
 
 
 def main(argv=None) -> int:
+    from . import yayinla_komutu
+
     p = argparse.ArgumentParser(prog="python -m core.ucretsiz_yayin")
     alt = p.add_subparsers(dest="komut", required=True)
     k = alt.add_parser("kontrol")
@@ -160,7 +207,31 @@ def main(argv=None) -> int:
     b.add_argument("--istemci", required=True, help="Google OAuth istemci dosyasi (Masaustu uygulamasi)")
     i = alt.add_parser("ig-kaydet")
     i.add_argument("profil")
-    alt.add_parser("ig-yenile")
+    y = alt.add_parser("ig-yenile")
+    y.add_argument("--github", action="store_true", help="yenilenen anahtari GitHub secret'ina da yaz")
+    yayinla_komutu.parser_ekle(alt)
+    bk = alt.add_parser("bekci", help="yerel bekcinin bir turu (zamanlanmis gorev bunu kosar)")
+    bk.add_argument("--github", action="store_true", help="yenilenen IG anahtarini GitHub'a yaz")
+    bk.add_argument("--kuru", action="store_true")
+    bk.add_argument("--beklemeden", action="store_true", help="10 dk icindeki isi bekleme")
+    ku = alt.add_parser("kuyruk")
+    ku.add_argument("islem", nargs="?", default="liste", choices=("liste", "yeniden", "iptal"))
+    ku.add_argument("id", nargs="?")
+    om = alt.add_parser("oto-mesaj")
+    om.add_argument("islem", nargs="?", default="liste", choices=("liste", "ekle", "sil", "kos"))
+    om.add_argument("id", nargs="?")
+    om.add_argument("--profil", default="sentinalihsandaily")
+    om.add_argument("--medya", help="Instagram medya kimligi ya da gonderi linki")
+    om.add_argument("--anahtar", help="virgulle anahtar kelimeler")
+    om.add_argument("--mesaj")
+    om.add_argument("--dugme", action="append", help="'Baslik=https://...' (tekrarlanabilir)")
+    om.add_argument("--gun", type=int, default=15)
+    om.add_argument("--sablon", action="store_true", help="dugmeleri Instagram dugme sablonuyla dene")
+    om.add_argument("--kuru", action="store_true")
+    ol = alt.add_parser("olcum", help="salt okuma: yeni yolun olcumleri")
+    ol.add_argument("--profil", required=True)
+    for plat in PLATFORMLAR:
+        ol.add_argument(f"--{plat}", action="append")
     a = p.parse_args(argv)
     if a.komut == "kontrol":
         return _kontrol(a.ag)
@@ -168,7 +239,22 @@ def main(argv=None) -> int:
         return _baglan_yt(a.profil, a.istemci)
     if a.komut == "ig-kaydet":
         return _ig_kaydet(a.profil)
-    return _ig_yenile()
+    if a.komut == "ig-yenile":
+        return _ig_yenile(a.github)
+    if a.komut == "yayinla":
+        return yayinla_komutu.main(a)
+    if a.komut == "bekci":
+        from . import bekci
+        ozet = bekci.tur(github=a.github, kuru=a.kuru, bekle=not a.beklemeden)
+        print(json.dumps(ozet, ensure_ascii=False))
+        return 0
+    if a.komut == "kuyruk":
+        return _kuyruk(a)
+    if a.komut == "oto-mesaj":
+        if a.islem == "ekle" and not (a.medya and a.anahtar and a.mesaj):
+            sys.exit("oto-mesaj ekle: --medya, --anahtar ve --mesaj gerekli")
+        return _oto_mesaj(a)
+    return _olcum(a)
 
 
 if __name__ == "__main__":
