@@ -44,8 +44,8 @@ VARSAYILAN_PROFILLER: dict[str, dict] = {
         "kanal": "shadowedhistory",
         "youtube_kanal_id": "UCUdp0KLBh4EeeSgVbwS_DhA",
         "ig_kullanici": "shad0wedhistory",
-        # Ilk Buffer hesabinin 3 ucretsiz kanali dolu; bu TikTok ikinci hesaba baglanacak.
-        "buffer_tiktok": None,
+        # Ilk Buffer hesabinin 3 ucretsiz kanali dolu; bu TikTok ikinci hesapta (26 Kas bagli).
+        "buffer_tiktok": "shad0wedhistory",
         "buffer_anahtar_env": "BUFFER_API_KEY_2",
     },
     "galacticexperimet": {
@@ -59,8 +59,9 @@ VARSAYILAN_PROFILLER: dict[str, dict] = {
         # 31 Eki 2026'dan beri kanal IHSAN DUYGU (@theihsanduygu); profil adi Upload-Post'tan kaldi.
         "youtube_kanal_id": "UC-Aht8VqAUMTUKYRQA3agYQ",
         "ig_kullanici": "theihsanduygu",
-        # Ilk Buffer hesabi dolu (3/3); shad0wedhistory ile birlikte ikinci hesaba baglanacak.
-        "buffer_tiktok": None,
+        # Ikinci Buffer hesabinda (26 Kas). TikTok adi henuz eski: sentinal.ihsan.daily;
+        # TikTok'ta ad degisirse burasi da degismeli (kontrol --ag yakalar).
+        "buffer_tiktok": "sentinal.ihsan.daily",
         "buffer_anahtar_env": "BUFFER_API_KEY_2",
     },
     "TheUnfinishedai": {
