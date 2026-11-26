@@ -5,6 +5,13 @@
 - TikTok: Buffer GraphQL API'si                                  -> tiktok_buffer.py
 - Video barindirma (IG ve Buffer adres ister)                     -> barindirma.py
 
+Faz 2 (26 Kas):
+- `yayinla` komutu, baska depolarin kapisi (Aksam Dizisi)          -> yayinla_komutu.py
+- Yerel kuyruk + bekci: ileri saatli IG, zamanli YT ilk yorumu,
+  haftalik IG anahtar yenileme (+ GitHub secret), oto mesaj        -> kuyruk.py, bekci.py,
+                                                                     anahtar_yenile.py, oto_mesaj.py
+- Olcum (performans.py) ve yorum okuma (sehir_istekleri.py)        -> olcum.py, yorumlar.py
+
 ANAHTAR (tek ortam degiskeni, VARSAYILAN KAPALI = bugunku Upload-Post davranisi):
 
     UCRETSIZ_YAYIN=                       # bos/yok: her sey Upload-Post (degisiklik yok)
