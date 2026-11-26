@@ -208,6 +208,12 @@ def ig_ekle(kimlik: str, profil: str, video: Path, baslik: str, caption: str, za
         shutil.copy2(video, hedef)
     secenekler = dict(secenekler or {})
     secenekler.pop("zaman", None)
+    kapak = Path(str(secenekler.get("ig_kapak_dosya") or ""))
+    if kapak.name and kapak.is_file():
+        # Kapak da kopyalanir: kaynak klasor degisse de paylasim aninda yerinde olur.
+        kapak_hedef = hedef.with_name(hedef.stem + "_kapak" + kapak.suffix.lower())
+        shutil.copy2(kapak, kapak_hedef)
+        secenekler["ig_kapak_dosya"] = str(kapak_hedef)
     veri = {"video": str(hedef), "kaynak": str(video), "sha256": oz, "baslik": baslik,
             "caption": caption, "ilk_yorum": ilk_yorum, "secenekler": secenekler}
     return ekle("ig_yayin", kimlik, profil, zaman, veri, en_gec=zaman + gecikme_tavani)
@@ -263,10 +269,12 @@ def temizle(gun: int = 14) -> int:
 
 
 def video_sil(kayit: dict) -> None:
-    yol = Path(((kayit.get("veri") or {}).get("video")) or "")
-    if yol.name and yol.parent == klasor() / "videolar":
-        with contextlib.suppress(OSError):
-            yol.unlink()
+    veri = kayit.get("veri") or {}
+    for ham in (veri.get("video"), (veri.get("secenekler") or {}).get("ig_kapak_dosya")):
+        yol = Path(str(ham or ""))
+        if yol.name and yol.parent == klasor() / "videolar":
+            with contextlib.suppress(OSError):
+                yol.unlink()
 
 
 # --------------------------------------------------------------------------- secim

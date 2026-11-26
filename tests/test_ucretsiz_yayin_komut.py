@@ -96,7 +96,9 @@ def test_ileri_saat_yt_zamanlanir_tiktok_buffer_ig_kuyruga(ortam, capsys):
     isler = {k["tur"]: k for k in kuyruk.isler()}
     assert isler["ig_yayin"]["zaman"] == "2026-11-28T16:00:00+00:00"
     assert isler["ig_yayin"]["veri"]["caption"].count("@kaynak") == 1
-    assert isler["ig_yayin"]["veri"]["secenekler"]["ig_kapak_dosya"] == str(ortam.kapak.resolve())
+    kapak_kopyasi = isler["ig_yayin"]["veri"]["secenekler"]["ig_kapak_dosya"]
+    assert kapak_kopyasi.endswith("_kapak.jpg") and "videolar" in kapak_kopyasi  # kuyruga kopyalandi
+    assert open(kapak_kopyasi, "rb").read() == ortam.kapak.read_bytes()
     assert isler["yt_ilk_yorum"]["veri"] == {"video_id": "YTV1", "metin": "Sen olsan ne yapardin?",
                                              "kanal_id": "UCQtDZzk66Um8Oz5er8AsV1A"}
     assert "SONUC_JSON " in capsys.readouterr().out
