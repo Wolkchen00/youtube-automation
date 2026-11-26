@@ -259,9 +259,26 @@ def test_video_48_saatte_acilmazsa_ilk_yorumdan_vazgecilir(ortam, yt_sahte):
 
 def test_baska_bekci_kosarken_tur_atlanir(ortam, monkeypatch):
     kuyruk.klasor().mkdir(parents=True)
-    (kuyruk.klasor() / "bekci.lock").write_text("123", encoding="utf-8")
+    (kuyruk.klasor() / "bekci.lock").write_text(f"{os.getpid()} simdi", encoding="utf-8")
     monkeypatch.setattr(bekci, "kuyrugu_isle", mock.Mock(side_effect=AssertionError("kosmamali")))
     assert bekci.tur(oto_mesaj=False) == {"atlandi": "baska bekci kosuyor"}
+
+
+def test_sahibi_olmus_kilit_devralinir(ortam, monkeypatch):
+    kilit = kuyruk.klasor() / "bekci.lock"
+    kilit.parent.mkdir(parents=True)
+    kilit.write_text("4242 dun", encoding="utf-8")
+    eski = kilit.stat().st_mtime - 60
+    os.utime(kilit, (eski, eski))
+    monkeypatch.setattr(kuyruk, "surec_yasiyor", lambda pid: False)
+    monkeypatch.setattr(anahtar_yenile, "ig_yenile", lambda **kw: {})
+    assert "atlandi" not in bekci.tur(oto_mesaj=False)
+
+
+def test_surec_yasiyor_kendi_surecini_ve_olmayani_ayirir():
+    assert kuyruk.surec_yasiyor(os.getpid()) is True
+    assert kuyruk.surec_yasiyor(0) is False
+    assert kuyruk.surec_yasiyor(2 ** 22 + 12345) is False  # boyle bir surec yok
 
 
 def test_tur_ozeti_yazar_ve_kilidi_birakir(ortam, monkeypatch):

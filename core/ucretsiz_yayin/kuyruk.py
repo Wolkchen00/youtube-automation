@@ -83,9 +83,49 @@ def sha256(yol: Path) -> str:
 
 # --------------------------------------------------------------------------- kilit + dosya
 
+def surec_yasiyor(pid: int) -> bool:
+    """Bu kimlikli surec hala calisiyor mu? Bilinemezse True (kilit korunur).
+
+    Windows'ta os.kill(pid, 0) SURECI OLDURUR (TerminateProcess); bu yuzden OpenProcess ile bakilir."""
+    if pid <= 0:
+        return False
+    if pid == os.getpid():
+        return True
+    if os.name == "nt":
+        try:
+            import ctypes
+            k32 = ctypes.windll.kernel32
+            tutamac = k32.OpenProcess(0x1000, False, int(pid))  # PROCESS_QUERY_LIMITED_INFORMATION
+            if not tutamac:
+                return k32.GetLastError() == 5  # erisim reddi: surec var ama baskasinin
+            try:
+                kod = ctypes.c_ulong()
+                if not k32.GetExitCodeProcess(tutamac, ctypes.byref(kod)):
+                    return True
+                return kod.value == 259  # STILL_ACTIVE
+            finally:
+                k32.CloseHandle(tutamac)
+        except Exception:  # noqa: BLE001
+            return True
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return True
+    return True
+
+
+def _kilit_sahibi(yol: Path) -> int | None:
+    try:
+        return int(yol.read_text(encoding="utf-8").split()[0])
+    except (OSError, ValueError, IndexError):
+        return None
+
+
 @contextlib.contextmanager
 def dosya_kilidi(yol: Path, *, bekle_sn: float = KILIT_BEKLEME_SN, eskime_sn: float = KILIT_ESKIME_SN):
-    """O_EXCL kilit dosyasi. Eskimis kilit (cokmus surec) eskime_sn sonra devralinir."""
+    """O_EXCL kilit dosyasi. Sahibi olmus surec ya da eskime_sn'den eski kilit devralinir."""
     yol.parent.mkdir(parents=True, exist_ok=True)
     bitis = time.monotonic() + bekle_sn
     while True:
@@ -96,6 +136,12 @@ def dosya_kilidi(yol: Path, *, bekle_sn: float = KILIT_BEKLEME_SN, eskime_sn: fl
             try:
                 yas = time.time() - yol.stat().st_mtime
             except OSError:
+                continue
+            sahip = _kilit_sahibi(yol)
+            if yas > 5 and sahip is not None and not surec_yasiyor(sahip):
+                logger.warning(f"sahibi olmus kilit devraliniyor: {yol.name} (surec {sahip})")
+                with contextlib.suppress(OSError):
+                    yol.unlink()
                 continue
             if yas > eskime_sn:
                 logger.warning(f"eskimis kilit devraliniyor: {yol.name} ({int(yas)} sn)")
