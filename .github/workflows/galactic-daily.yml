@@ -56,6 +56,15 @@ permissions:
 
 jobs:
   produce-and-publish:
+    # UCRETSIZ YAYIN (Upload-Post yerine; core/ucretsiz_yayin). Anahtar bir REPO DEGISKENI:
+    # vars.UCRETSIZ_YAYIN. Tanimsiz ya da bos = bugunku davranis (her sey Upload-Post).
+    # Gecis gunu yalniz degisken degisir (ornek '*' ya da 'Youtube'), kod degismez.
+    # Belirtecler yalniz bu kanalinki; secret yoksa bos gelir ve o yol kullanilmaz.
+    env:
+      UCRETSIZ_YAYIN: ${{ vars.UCRETSIZ_YAYIN }}
+      YT_YAYIN_TOKEN_GALACTIC_EXPERIMENT: ${{ secrets.YT_YAYIN_TOKEN_GALACTIC_EXPERIMENT }}
+      IG_YAYIN_TOKEN_GALACTIC_EXPERIMENT: ${{ secrets.IG_YAYIN_TOKEN_GALACTIC_EXPERIMENT }}
+      BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:

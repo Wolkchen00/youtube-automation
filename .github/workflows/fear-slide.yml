@@ -90,6 +90,15 @@ jobs:
           fi
 
   produce-and-publish:
+    # UCRETSIZ YAYIN (Upload-Post yerine; core/ucretsiz_yayin). Anahtar bir REPO DEGISKENI:
+    # vars.UCRETSIZ_YAYIN. Tanimsiz ya da bos = bugunku davranis (her sey Upload-Post).
+    # Gecis gunu yalniz degisken degisir (ornek '*' ya da 'Youtube'), kod degismez.
+    # Belirtecler yalniz bu kanalinki; secret yoksa bos gelir ve o yol kullanilmaz.
+    env:
+      UCRETSIZ_YAYIN: ${{ vars.UCRETSIZ_YAYIN }}
+      YT_YAYIN_TOKEN_AIMAGINE: ${{ secrets.YT_YAYIN_TOKEN_AIMAGINE }}
+      IG_YAYIN_TOKEN_AIMAGINE: ${{ secrets.IG_YAYIN_TOKEN_AIMAGINE }}
+      BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
     needs: kapi
     if: needs.kapi.outputs.calis == 'true'
     runs-on: ubuntu-latest
