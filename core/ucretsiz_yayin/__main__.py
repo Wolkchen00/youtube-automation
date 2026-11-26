@@ -31,7 +31,12 @@ DEPO = os.environ.get("GITHUB_REPOSITORY", "Wolkchen00/youtube-automation")
 
 
 def _kontrol(ag: bool) -> int:
+    from . import bekci
+
+    yuklenen = bekci.anahtarlari_yukle()  # yerelde Buffer anahtarlari master.env'den (deger yazilmaz)
     print(f"anahtar {ANAHTAR_ENV} = {os.getenv(ANAHTAR_ENV, '') or '(bos: hepsi Upload-Post)'}")
+    if yuklenen:
+        print(f"master.env'den yuklenen: {', '.join(yuklenen)}")
     for ad, profil in profiller.profiller().items():
         yollar = ", ".join(f"{p}={'ucretsiz' if secili_mi(ad, p) else 'upload-post'}" for p in PLATFORMLAR)
         print(f"\n[{ad}] kanal={profil['kanal']}  {yollar}")
