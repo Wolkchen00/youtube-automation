@@ -36,13 +36,14 @@ VARSAYILAN_PROFILLER: dict[str, dict] = {
     "Youtube": {
         "kanal": "aimagine",
         "youtube_kanal_id": "UCCgbHTzYKYawUT6zEo0nlDg",
-        "ig_kullanici": None,
+        # IG eski adi aimagine_._; 26 Kas anahtarinda me.username aimagine357.
+        "ig_kullanici": "aimagine357",
         "buffer_tiktok": "aimagine357",
     },
     "shad0wedhistory": {
         "kanal": "shadowedhistory",
         "youtube_kanal_id": "UCUdp0KLBh4EeeSgVbwS_DhA",
-        "ig_kullanici": None,
+        "ig_kullanici": "shad0wedhistory",
         # Ilk Buffer hesabinin 3 ucretsiz kanali dolu; bu TikTok ikinci hesaba baglanacak.
         "buffer_tiktok": None,
         "buffer_anahtar_env": "BUFFER_API_KEY_2",
