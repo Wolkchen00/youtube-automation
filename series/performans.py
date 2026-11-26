@@ -485,6 +485,47 @@ def _youtube_fallback(
                 run_metrics.setdefault("youtube", {})["views"] = by_id[post_id]
 
 
+def _ucretsiz_platformlar(profile: str) -> tuple[dict | None, set[str]]:
+    """UCRETSIZ_YAYIN bu profilin hangi platformlarini Upload-Post'tan aldiysa olcum de oradan gelmez.
+
+    Anahtar bossa (bugunku durum) bos kume doner: davranis bit bit eskisi. Tanimsiz profil
+    (ucretsiz yol bilmiyor) hicbir zaman secilmez."""
+    try:
+        from core import ucretsiz_yayin
+        from core.ucretsiz_yayin import profiller
+
+        profil = profiller.profil_bul(profile)
+        if profil is None:
+            return None, set()
+        return profil, {p for p in PLATFORMS if ucretsiz_yayin.secili_mi(profile, p)}
+    except Exception as exc:  # noqa: BLE001 , olcum yayini etkilemez
+        logger.warning("ucretsiz yol olcum ayari okunamadi: %s", exc)
+        return None, set()
+
+
+def _ucretsiz_olcum(api: "_Api", profil: dict, bekleyen: dict[str, list[tuple[dict, str]]]) -> None:
+    """Ucretsiz yol (YouTube Data API, Instagram insights, Buffer) ile olcum; kayitlara isler."""
+    from core.ucretsiz_yayin import olcum
+
+    kimlikler = {platform: [post_id for _, post_id in liste] for platform, liste in bekleyen.items() if liste}
+    if not kimlikler:
+        return
+    kalan = max(0, MAX_API_CALLS - api.calls)
+    if kalan <= 0:
+        logger.warning("API cagri tavani (%s) doldu; ucretsiz yol olcumu atlandi", MAX_API_CALLS)
+        return
+    sonuc = olcum.topla(profil, kimlikler, butce=kalan)
+    api.calls += int(sonuc.get("cagri") or 0)
+    for not_ in sonuc.get("notlar") or []:
+        logger.warning("ucretsiz olcum: %s", not_)
+    for platform, liste in bekleyen.items():
+        bulunan = sonuc.get(platform) or {}
+        for run_metrics, post_id in liste:
+            metrics = _clean_metrics(bulunan.get(post_id))
+            if metrics:
+                run_metrics[platform] = metrics
+
+
 def collect_series_performance(
     slug: str,
     *,
@@ -511,9 +552,11 @@ def collect_series_performance(
 
     upload_key = UPLOAD_POST_API_KEY if upload_post_api_key is None else upload_post_api_key
     upload_key = str(upload_key or "").strip()
-    if not upload_key:
+    ucretsiz_profil, ucretsiz = _ucretsiz_platformlar(profile)
+    if not upload_key and not ucretsiz:
         logger.warning("%s: UPLOAD_POST_API_KEY eksik; performans toplanmadi", slug)
         return score_performance(existing)
+    ucretsiz_bekleyen: dict[str, list[tuple[dict, str]]] = {platform: [] for platform in ucretsiz}
     youtube_key = (
         os.getenv("YOUTUBE_API_KEY", "") if youtube_api_key is None else youtube_api_key
     )
@@ -558,6 +601,11 @@ def collect_series_performance(
             post_id = post_ids.get(platform)
             if not post_id:
                 continue
+            if platform in ucretsiz:
+                ucretsiz_bekleyen[platform].append((run_metrics, str(post_id)))
+                continue
+            if not upload_key:
+                continue
             try:
                 request_id = request_ids.get(platform)
                 if not request_id:
@@ -578,6 +626,12 @@ def collect_series_performance(
                     youtube_pending.append((run_metrics, str(post_id)))
         if stopped:
             break
+
+    if not stopped and ucretsiz_profil is not None and ucretsiz:
+        try:
+            _ucretsiz_olcum(api, ucretsiz_profil, ucretsiz_bekleyen)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("ucretsiz yol olcumu basarisiz: %s", exc)
 
     if not stopped:
         try:

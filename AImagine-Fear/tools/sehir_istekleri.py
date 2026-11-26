@@ -537,6 +537,33 @@ def sonucu_kur(
     }
 
 
+def ucretsiz_platformlar(profile: str | None = None) -> set[str]:
+    """UCRETSIZ_YAYIN bu profilin hangi platformlarini Upload-Post'tan aldiysa yorumlar da
+    oradan okunmaz. Anahtar bossa (bugunku durum) bos kume: davranis eskisiyle ayni."""
+    try:
+        from core import ucretsiz_yayin
+
+        hedef = profile or UPLOAD_USERS["aimagine"]
+        return {p for p in PLATFORMLAR if ucretsiz_yayin.secili_mi(hedef, p)}
+    except Exception as exc:  # noqa: BLE001 , sayac yayin akisini etkilemez
+        _uyari("ucretsiz yol ayari okunamadi: %s" % exc)
+        return set()
+
+
+def ucretsiz_yorumlari_topla(posts: list[tuple[str, str]], profile: str) -> tuple[list[dict], int]:
+    """Ucretsiz yol: YouTube commentThreads + Instagram medya yorumlari (TikTok okunamaz, atlanir)."""
+    from core.ucretsiz_yayin import profiller, yorumlar
+
+    profil = profiller.profil_bul(profile)
+    if profil is None:
+        _uyari("ucretsiz yol profili tanimsiz: %s" % profile)
+        return [], 0
+    comments, calls, notes = yorumlar.topla(profil, posts, azami_sayfa=AZAMI_SAYFA, azami_http=AZAMI_HTTP)
+    for note in notes:
+        _uyari(note)
+    return comments, calls
+
+
 def calistir(
     gun: int = 14,
     *,
@@ -544,7 +571,9 @@ def calistir(
     get: Callable[..., Any] | None = None,
     extractor: Callable[[list[dict], str], list[dict]] | None = None,
 ) -> dict | None:
-    if not UPLOAD_POST_API_KEY:
+    profile = UPLOAD_USERS["aimagine"]
+    ucretsiz = ucretsiz_platformlar(profile)
+    if not UPLOAD_POST_API_KEY and not ucretsiz:
         _uyari("UPLOAD_POST_API_KEY tanimli degil; mevcut dosya korunuyor")
         return None
     if not GEMINI_API_KEY:
@@ -552,9 +581,16 @@ def calistir(
         return None
     now = now or datetime.now(timezone.utc)
     posts = yayin_postlari(DEFTER, gun, now)
-    comments, _calls = yorumlari_topla(
-        posts, UPLOAD_USERS["aimagine"], UPLOAD_POST_API_KEY, get=get
-    )
+    eski_yol = [post for post in posts if post[0] not in ucretsiz]
+    yeni_yol = [post for post in posts if post[0] in ucretsiz]
+    comments: list[dict] = []
+    if eski_yol and UPLOAD_POST_API_KEY:
+        comments, _calls = yorumlari_topla(
+            eski_yol, profile, UPLOAD_POST_API_KEY, get=get
+        )
+    if yeni_yol:
+        yeni_yorumlar, _yeni_calls = ucretsiz_yorumlari_topla(yeni_yol, profile)
+        comments.extend(yeni_yorumlar)
     own, first = etkilesim_oku(ETKILESIM)
     prepared = yorumlari_hazirla(comments, own, first)
     if prepared:
