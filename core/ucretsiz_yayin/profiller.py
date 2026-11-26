@@ -55,9 +55,12 @@ VARSAYILAN_PROFILLER: dict[str, dict] = {
     },
     "sentinalihsandaily": {
         "kanal": "sentinal_ihsan",
+        # 31 Eki 2026'dan beri kanal IHSAN DUYGU (@theihsanduygu); profil adi Upload-Post'tan kaldi.
         "youtube_kanal_id": "UC-Aht8VqAUMTUKYRQA3agYQ",
-        "ig_kullanici": None,
+        "ig_kullanici": "theihsanduygu",
+        # Ilk Buffer hesabi dolu (3/3); shad0wedhistory ile birlikte ikinci hesaba baglanacak.
         "buffer_tiktok": None,
+        "buffer_anahtar_env": "BUFFER_API_KEY_2",
     },
     "TheUnfinishedai": {
         "kanal": "aksam_dizisi",
