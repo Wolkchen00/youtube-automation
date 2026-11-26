@@ -11,8 +11,9 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\yerel_bekci_kur.ps1 -Kaldir    # kaydi sil
 #   powershell -ExecutionPolicy Bypass -File scripts\yerel_bekci_kur.ps1 -Goster    # yalniz ne yapacagini yaz
 #
-# Gorev kullanicinin oturumuyla kosar (gh ve secrets_local/ ona ait). Bilgisayar uykudaysa
-# uyandirir (WakeToRun); kacirilan tur bilgisayar acilinca kosar (StartWhenAvailable).
+# Gorev kullanicinin oturumuyla kosar (gh ve secrets_local/ ona ait). Bilgisayari UYANDIRMAZ
+# (10 dakikada bir uyandirmak PC'yi hic uyutmazdi); kacirilan tur bilgisayar acilinca kosar
+# (StartWhenAvailable). PC kapali/uykudayken saati gelen IG paylasimi gec cikar (bekci.py siniri).
 # Ust uste binmez (IgnoreNew); bekci ayrica kendi kilidini tutar.
 param(
     [switch]$Kaldir,
@@ -42,7 +43,7 @@ if (-not $GithubYok) { $Arguman = "$Arguman --github" }
 $Eylem = New-ScheduledTaskAction -Execute $Pythonw -Argument $Arguman -WorkingDirectory $Depo
 $Tetik = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) `
     -RepetitionInterval (New-TimeSpan -Minutes $Dakika)
-$Ayar = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun -MultipleInstances IgnoreNew `
+$Ayar = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew `
     -ExecutionTimeLimit (New-TimeSpan -Minutes 50) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 $Kullanici = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
 $Kimlik = New-ScheduledTaskPrincipal -UserId $Kullanici -LogonType Interactive -RunLevel Limited

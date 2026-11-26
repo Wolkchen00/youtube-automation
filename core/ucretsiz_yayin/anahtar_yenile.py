@@ -47,14 +47,35 @@ def _durum_yaz(profil, veri: dict) -> None:
     os.replace(gecici, yol)
 
 
+def _sahip_tokeni(depo: str = DEPO) -> str | None:
+    """Bu PC'de gh'ye birden cok hesap bagli (Wolkchen00, Wolkchen0); etkin hesap baska bir
+    oturumca degistirilebilir. Secret yazimi deponun SAHIBI hesabin anahtariyla yapilir.
+    Bulunamazsa None: gh etkin hesapla dener."""
+    sahip = depo.split("/", 1)[0]
+    try:
+        r = subprocess.run(["gh", "auth", "token", "--user", sahip], text=True, capture_output=True,
+                           timeout=30, creationflags=NO_WINDOW)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    deger = (r.stdout or "").strip() if r.returncode == 0 else ""
+    if not deger:
+        return None
+    ortak.gizli_kaydet(deger)
+    return deger
+
+
 def github_secret_yaz(ad: str, deger: str, depo: str = DEPO) -> tuple[bool, str]:
     """`gh secret set <ad> -R <depo>`; deger stdin'den. (basarili mi, maskelenmis aciklama)."""
     if not shutil.which("gh"):
         return False, "gh komutu yok"
     ortak.gizli_kaydet(deger)
+    ortam = None
+    sahip_tok = _sahip_tokeni(depo)
+    if sahip_tok:
+        ortam = dict(os.environ, GH_TOKEN=sahip_tok)
     try:
         r = _CALISTIR(["gh", "secret", "set", ad, "-R", depo], input=deger, text=True,
-                      capture_output=True, timeout=90, creationflags=NO_WINDOW)
+                      capture_output=True, timeout=90, creationflags=NO_WINDOW, env=ortam)
     except (OSError, subprocess.SubprocessError) as hata:
         return False, ortak.maskele(f"gh calismadi: {type(hata).__name__}")
     if r.returncode != 0:

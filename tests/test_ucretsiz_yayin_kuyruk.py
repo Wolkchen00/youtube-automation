@@ -316,7 +316,18 @@ def anahtar_ortami(tmp_path, monkeypatch):
     monkeypatch.setattr(anahtar_yenile.shutil, "which", lambda ad: "gh")
     gh = mock.Mock(return_value=mock.Mock(returncode=0, stdout="", stderr=""))
     monkeypatch.setattr(anahtar_yenile, "_CALISTIR", gh)
+    monkeypatch.setattr(anahtar_yenile, "_sahip_tokeni", lambda depo=None: None)
     return sec, yenile, gh
+
+
+def test_secret_yazimi_depo_sahibinin_anahtariyla_yapilir(anahtar_ortami, monkeypatch):
+    sec, yenile, gh = anahtar_ortami
+    monkeypatch.setattr(anahtar_yenile, "_sahip_tokeni", lambda depo=None: "gho_sahip-anahtari-123456")
+    ok, _ = anahtar_yenile.github_secret_yaz("IG_YAYIN_TOKEN_AKSAM_DIZISI", "IGAAdeger-0123456789abcdef")
+    assert ok
+    args, kw = gh.call_args
+    assert kw["env"]["GH_TOKEN"] == "gho_sahip-anahtari-123456"
+    assert all("gho_" not in parca for parca in args[0])
 
 
 def test_yenilenen_anahtar_github_secretina_stdin_ile_yazilir(anahtar_ortami):
