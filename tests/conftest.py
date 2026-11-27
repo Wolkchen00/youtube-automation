@@ -65,15 +65,24 @@ def _gemini_yoklamasi_aga_cikmasin(request, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def _ucretsiz_yayin_anahtari_kapali(monkeypatch):
+def _ucretsiz_yayin_anahtari_kapali(monkeypatch, tmp_path_factory):
     """Gelistiricinin ortamindaki UCRETSIZ_YAYIN anahtari testlere sizmasin.
 
     Upload-Post yolunu sinayan eski testler anahtar yokken kosar; ucretsiz yolu
-    sinayan testler anahtari kendileri acar.
+    sinayan testler anahtari kendileri acar. Yerel kuyruk (buffer_takip videolari dahil)
+    ve secrets_local test basina bos tmp klasorune gider: hicbir test gercek kuyruga
+    yazmaz, gercek anahtar dosyasini (ornek Drive izni) okumaz.
     """
     for ad in ("UCRETSIZ_YAYIN", "UCRETSIZ_YAYIN_PROFILLER", "UCRETSIZ_YAYIN_BARINDIRMA",
+               "UCRETSIZ_YAYIN_BUFFER_BARINDIRMA", "DRIVE_BARINDIRMA_TOKEN",
                "BUFFER_API_KEY", "BUFFER_API_KEY_2", "BUFFER_ORG_ID"):
         monkeypatch.delenv(ad, raising=False)
+    kok = tmp_path_factory.mktemp("ucretsiz_yayin")
+    monkeypatch.setenv("UCRETSIZ_YAYIN_KUYRUK", str(kok / "kuyruk"))
+    from core.ucretsiz_yayin import barindirma, profiller
+
+    monkeypatch.setattr(profiller, "SECRETS_DIR", kok / "secrets_local")
+    monkeypatch.setattr(barindirma, "_DRIVE_ERISIM", {"tok": None, "bitis": 0.0})
 
 
 @pytest.fixture(autouse=True)

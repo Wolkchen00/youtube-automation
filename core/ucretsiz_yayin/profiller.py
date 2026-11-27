@@ -12,6 +12,11 @@ Anahtar kaynaklari (deger ASLA loglanmaz, yalniz "var/yok" soylenir):
   (Instagram girisli uzun omurlu anahtar, 60 gun).
 - TikTok (Buffer): ortam `BUFFER_API_KEY` (profil `buffer_anahtar_env` ile baska ad
   isteyebilir: ikinci Buffer hesabi icin `BUFFER_API_KEY_2`).
+- Instagram zamanlamasi (Buffer, 27 Kas faz 3): profil `buffer_instagram` (Buffer'daki IG
+  kanal adi) + `buffer_ig_anahtar_env` (yoksa TikTok'unkiyle ayni anahtar). Aksam Dizisi'nin
+  TikTok'u 1. hesapta, IG'si 2. hesaba baglanacak: anahtarlar AYRI.
+- Drive barindirma (istege bagli): ortam `DRIVE_BARINDIRMA_TOKEN` (JSON) ya da
+  `secrets_local/drive_barindirma.json` (authorized_user, drive.file kapsamli).
 
 Ek ya da duzeltme kod degismeden: `UCRETSIZ_YAYIN_PROFILLER` ortami bir JSON metni
 ya da JSON dosya yolu olabilir; profil anahtarlari alan alan ustune yazilir.
@@ -71,6 +76,10 @@ VARSAYILAN_PROFILLER: dict[str, dict] = {
         "youtube_kanal_adi": "Akşam Dizisi",
         "ig_kullanici": "aksam.dizisi",
         "buffer_tiktok": "aksam.dizisi",
+        # 27 Kas: IG kanali 2. Buffer hesabina BAGLANACAK (henuz bagli degil). Bagli degilken ileri
+        # saatli IG eskisi gibi yerel kuyruga duser (yayinla komutu acik bir uyari yazar).
+        "buffer_instagram": "aksam.dizisi",
+        "buffer_ig_anahtar_env": "BUFFER_API_KEY_2",
     },
 }
 
@@ -146,8 +155,18 @@ def ig_belirtec_dosya(profil: dict) -> Path:
     return SECRETS_DIR / f"ig_yayin_{profil['kanal']}.txt"
 
 
-def buffer_anahtar_env(profil: dict) -> str:
-    return str(profil.get("buffer_anahtar_env") or "BUFFER_API_KEY")
+def buffer_anahtar_env(profil: dict, servis: str = "tiktok") -> str:
+    """Buffer anahtarinin ortam adi. Instagram kanali baska Buffer hesabinda olabilir."""
+    tiktok_env = str(profil.get("buffer_anahtar_env") or "BUFFER_API_KEY")
+    if servis == "instagram":
+        return str(profil.get("buffer_ig_anahtar_env") or tiktok_env)
+    return tiktok_env
+
+
+def buffer_kanal_adi(profil: dict, servis: str = "tiktok") -> str | None:
+    """Buffer'daki kanal adi: TikTok `buffer_tiktok`, Instagram `buffer_instagram` (yoksa None)."""
+    ad = profil.get("buffer_instagram" if servis == "instagram" else "buffer_tiktok")
+    return str(ad).strip() if ad and str(ad).strip() else None
 
 
 def yt_belirtec(profil: dict) -> tuple[dict | None, str]:
@@ -187,10 +206,42 @@ def ig_belirtec(profil: dict) -> tuple[str | None, str]:
     return None, f"yok ({env_adi} ya da secrets_local/{dosya.name})"
 
 
-def buffer_anahtar(profil: dict) -> tuple[str | None, str]:
-    env_adi = buffer_anahtar_env(profil)
+def buffer_anahtar(profil: dict, servis: str = "tiktok") -> tuple[str | None, str]:
+    return env_anahtari(buffer_anahtar_env(profil, servis))
+
+
+def env_anahtari(env_adi: str) -> tuple[str | None, str]:
+    """Ortamdaki anahtar (maskeleme listesine girer) ve kaynak aciklamasi."""
     deger = os.getenv(env_adi, "").strip()
     if deger:
         ortak.gizli_kaydet(deger)
         return deger, f"ortam {env_adi}"
     return None, f"yok ({env_adi})"
+
+
+DRIVE_ENV = "DRIVE_BARINDIRMA_TOKEN"
+
+
+def drive_belirtec_dosya() -> Path:
+    return SECRETS_DIR / "drive_barindirma.json"
+
+
+def drive_belirtec() -> tuple[dict | None, str]:
+    """Drive barindirma izni (authorized_user JSON) ya da None. Yoksa Drive servisi atlanir."""
+    ham = os.getenv(DRIVE_ENV, "").strip()
+    kaynak = f"ortam {DRIVE_ENV}"
+    if not ham:
+        dosya = drive_belirtec_dosya()
+        if not dosya.is_file():
+            return None, f"yok ({DRIVE_ENV} ya da secrets_local/{dosya.name})"
+        ham = dosya.read_text(encoding="utf-8").strip()
+        kaynak = f"dosya secrets_local/{dosya.name}"
+    try:
+        belirtec = json.loads(ham)
+    except ValueError:
+        return None, f"bozuk ({kaynak}, JSON degil)"
+    if not isinstance(belirtec, dict) or not belirtec.get("refresh_token"):
+        return None, f"bozuk ({kaynak}, refresh_token yok)"
+    for alan in ("refresh_token", "client_secret", "token"):
+        ortak.gizli_kaydet(belirtec.get(alan))
+    return belirtec, kaynak

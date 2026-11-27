@@ -217,7 +217,9 @@ def test_performans_anahtar_bosken_ucretsiz_yola_dokunmaz(monkeypatch, tmp_path)
 
 # ------------------------------------------------------------------ yorumlar + sehir istekleri
 
-def test_yorumlar_youtube_ve_instagram_okunur_tiktok_atlanir(http):
+def test_yorumlar_youtube_ve_instagram_okunur_tiktok_atlanir(http, monkeypatch):
+    # Anahtar ortamdan; gercek secrets_local okunmaz (conftest onu bos tmp'ye cevirir).
+    monkeypatch.setenv("IG_YAYIN_TOKEN_AIMAGINE", IG_ANAHTAR)
     http.ekle("GET", "youtube/v3/commentThreads", Yanit(200, {"items": [{"id": "T1", "snippet": {"topLevelComment": {
         "id": "C1", "snippet": {"textOriginal": "Do Paris!", "authorChannelId": {"value": "UCizleyici"},
                                 "authorDisplayName": "@izleyici", "publishedAt": "2026-11-26T10:00:00Z"}}}}]}))
