@@ -12,6 +12,16 @@ Faz 2 (26 Kas):
                                                                      anahtar_yenile.py, oto_mesaj.py
 - Olcum (performans.py) ve yorum okuma (sehir_istekleri.py)        -> olcum.py, yorumlar.py
 
+Faz 3 (27 Kas):
+- Ileri saatli Instagram Buffer'da zamanlanir (profilde `buffer_instagram` varsa ve kanal
+  bagliysa; yoksa eskisi gibi yerel kuyruk)                          -> buffer_instagram.py
+- Buffer gonderilerinin takibi: video adresi saglik kontrolu + yeniden barindirma
+  (editPost), Buffer'in gonderdigi IG Reels'e ilk yorum             -> buffer_takip.py
+- Ozel kapak: kapak gorseli videonun sonuna 0.3 sn eklenir, thumbnailOffset o kare
+  (TikTok ve Buffer'dan giden IG)                                    -> kapak_karesi.py
+- TikTok ilk yorumu API'de yok: aciklamanin sonuna eklenir (kapatilabilir)
+- YouTube anahtar kelimeli acik cevap (Upload-Post AutoDM'in YouTube kolu) -> yt_oto_cevap.py
+
 ANAHTAR (tek ortam degiskeni, VARSAYILAN KAPALI = bugunku Upload-Post davranisi):
 
     UCRETSIZ_YAYIN=                       # bos/yok: her sey Upload-Post (degisiklik yok)
@@ -47,8 +57,9 @@ class YayinSecenekleri:
     """Upload-Post imzasinda olmayan, istege bagli yayin ayarlari.
 
     zaman: ISO metin ya da saat dilimli datetime. YouTube: private + publishAt.
-        TikTok: Buffer customScheduled dueAt. Instagram: sunucu zamanlamasi YOK, reddedilir.
-        Gecmis ya da cok yakin zaman = hemen yayin.
+        TikTok: Buffer customScheduled dueAt. Instagram: profilde Buffer IG kanali varsa
+        Buffer customScheduled; yoksa graph'ta sunucu zamanlamasi YOK, reddedilir (yayinla
+        komutu yerel kuyruga alir). Gecmis ya da cok yakin zaman = hemen yayin.
     kapak: YouTube kapak gorseli dosya yolu (thumbnails.set, en fazla 2 MB).
     oynatma_listesi: YouTube oynatma listesi kimligi (playlistItems.insert).
     cocuklara_yonelik: YouTube selfDeclaredMadeForKids (varsayilan False).
@@ -64,6 +75,13 @@ class YayinSecenekleri:
     ig_kullanici_etiketleri: Reels user_tags (kullanici adlari).
     ig_ortak_hesaplar: collaborators.
     tiktok_kapak_ms: Buffer thumbnailOffset (kapak karesi, ms).
+    tiktok_kapak_dosya: TikTok kapak GORSELI. Buffer gorsel almaz; `kare_kapak` acikken
+        gorsel videonun sonuna 0.3 sn eklenir ve thumbnailOffset o kareye konur.
+    kare_kapak: son kare hilesi (varsayilan acik). Buffer'dan giden IG'de `ig_kapak_dosya`
+        icin de gecerli; hemen paylasilan IG yerel `cover_url` kullanir, hileye gerek yok.
+    tiktok_ilk_yorum_metne: TikTok'ta yorum yazma API'si yok; ilk yorum aciklamanin sonuna
+        bos satirla eklenir (2.200 haneyi asarsa eklenmez, uyari).
+    ig_buffer: None = ileri saatli IG icin Buffer (kanal bagliysa), False = yerel kuyruk.
     """
 
     zaman: object = None
@@ -82,6 +100,10 @@ class YayinSecenekleri:
     ig_kullanici_etiketleri: tuple = field(default_factory=tuple)
     ig_ortak_hesaplar: tuple = field(default_factory=tuple)
     tiktok_kapak_ms: int | None = None
+    tiktok_kapak_dosya: str | None = None
+    kare_kapak: bool = True
+    tiktok_ilk_yorum_metne: bool = True
+    ig_buffer: bool | None = None
 
     @classmethod
     def coz(cls, deger=None, varsayilan: dict | None = None) -> "YayinSecenekleri":
@@ -240,7 +262,7 @@ def reconcile_async_upload(platform: str, *, request_id=None, job_id=None):
     try:
         if tur == "buffer":
             from . import tiktok_buffer
-            return tiktok_buffer.mutabakat(profil, ic_kimlik)
+            return tiktok_buffer.mutabakat(profil, ic_kimlik, platform=str(platform or "tiktok"))
         if tur == "ig":
             from . import instagram
             return instagram.mutabakat(profil, ic_kimlik)

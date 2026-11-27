@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from core import uploader
-from core.ucretsiz_yayin import barindirma, ortak, tiktok_buffer
+from core.ucretsiz_yayin import barindirma, buffer_takip, kapak_karesi, ortak, tiktok_buffer
 from tests._sahte_http import SahteHTTP, SahteSaat, Yanit, graphql_icerir
 
 BUFFER_ANAHTAR = "buffer-gizli-anahtar-0123456789abcdef0123"
@@ -31,9 +31,13 @@ def http(monkeypatch):
     monkeypatch.setattr(uploader, "_delivery_copy", lambda p: p)
     sahte.barindirma_cagrilari = []
 
-    def _adresler(dosya, en_az_sure=None, sira_=None):
+    def _adresler(dosya, en_az_sure=None, sira_=None, yenilenebilir=False):
         sahte.barindirma_cagrilari.append(en_az_sure)
-        return iter([("https://depo.ornek/tt.mp4", "kie")])
+        sahte.barindirma_kw.append({"dosya": dosya, "sira": sira_, "yenilenebilir": yenilenebilir})
+        return iter(list(sahte.adres_listesi))
+
+    sahte.barindirma_kw = []
+    sahte.adres_listesi = [("https://depo.ornek/tt.mp4", "kie")]
 
     monkeypatch.setattr(barindirma, "adresler", _adresler)
     monkeypatch.setenv("UCRETSIZ_YAYIN", "aimagine/tiktok")
@@ -171,6 +175,7 @@ def test_zamanli_gonderi_customScheduled_ve_yoklama_yok(http, video):
     assert girdi["assets"][0]["video"]["metadata"] == {"thumbnailOffset": 2500}
     assert sonuc["status"] == "scheduled"
     assert sonuc["results"]["tiktok"]["post_id"] == "buffer:BP2"
+    assert buffer_takip.bul("BP2")["due_at"].startswith(zaman.strftime("%Y-%m-%dT%H:%M:%S"))
     assert not http.bul("POST", "api.buffer.com", graphql_icerir("post(input"))
     # Adres en az gonderi saatine dek yasamali (barindirma omur filtresi).
     assert http.barindirma_cagrilari[0] >= timedelta(hours=19)
@@ -209,11 +214,102 @@ def test_mutabakat_buffer_gonderisine_bakar(http):
     assert uploader.reconcile_async_upload("tiktok", request_id="buffer:Youtube:BP1")[0] == "failure"
 
 
-def test_ilk_yorum_tiktokta_uyari_olur_gonderi_surer(http, video):
+def test_ilk_yorum_tiktok_aciklamasinin_sonuna_eklenir(http, video):
     _temel(http)
-    sonuc = _paylas(video, first_comment="Selam")
+    sonuc = _paylas(video, first_comment="Sen olsan ne yapardin?")
     assert sonuc["results"]["tiktok"]["post_id"] == "7711501772254104846"
-    assert any("ilk yorum" in u for u in sonuc["warnings"])
+    assert _olustur_girdisi(http)["text"] == "Uzun caption #a\n\nSen olsan ne yapardin?"
+    assert sonuc["results"]["tiktok"]["first_comment"].startswith("aciklamanin sonuna eklendi")
+    assert not sonuc.get("warnings")
+
+
+def test_ilk_yorum_bayrakla_kapatilir_ve_sigmazsa_eklenmez(http, video):
+    _temel(http)
+    sonuc = _paylas(video, first_comment="Soru?", yayin_secenekleri={"tiktok_ilk_yorum_metne": False})
+    assert _olustur_girdisi(http)["text"] == "Uzun caption #a"
+    assert any("ilk yorumu yazilmadi" in u for u in sonuc["warnings"])
+
+    metin, notu, uyari = tiktok_buffer.ilk_yorumu_metne_ekle("x" * 2190, "Neden boyle oldu?")
+    assert metin == "x" * 2190 and "eklenmedi" in notu and "sigmadi" in uyari
+    metin, notu, _ = tiktok_buffer.ilk_yorumu_metne_ekle("Metin\n\nNeden?", "Neden?")
+    assert metin == "Metin\n\nNeden?" and notu == "aciklamada zaten var"
+
+
+def test_kapak_gorseli_son_kare_olur_ve_offset_o_kareyi_gosterir(http, video, monkeypatch, tmp_path):
+    _temel(http)
+    kapak = tmp_path / "b093_kapak.jpg"
+    kapak.write_bytes(b"\xff\xd8")
+    cagrilar = []
+
+    def _kapakli(v, k, klasor, **kw):
+        cagrilar.append((v, k))
+        hedef = klasor / "kapakli.mp4"
+        hedef.write_bytes(b"k" * 10)
+        return hedef, 6150
+
+    monkeypatch.setattr(kapak_karesi, "kapakli_kopya", _kapakli)
+    sonuc = _paylas(video, yayin_secenekleri={"tiktok_kapak_dosya": str(kapak), "tiktok_kapak_ms": 100})
+    assert cagrilar == [(video, str(kapak))]
+    assert _olustur_girdisi(http)["assets"][0]["video"] == {"url": "https://depo.ornek/tt.mp4",
+                                                           "metadata": {"thumbnailOffset": 6150}}
+    assert http.barindirma_kw[0]["dosya"].name == "kapakli.mp4"  # orijinal degil kopya barindirildi
+    assert sonuc["results"]["tiktok"]["thumbnail_offset_ms"] == 6150
+    assert "son 0.3 sn" in sonuc["results"]["tiktok"]["cover"]
+
+
+def test_kare_kapak_kapali_ya_da_olmazsa_orijinal_video_gider(http, video, monkeypatch, tmp_path):
+    kapak = tmp_path / "k.jpg"
+    kapak.write_bytes(b"\xff\xd8")
+    monkeypatch.setattr(kapak_karesi, "kapakli_kopya", lambda *a, **k: (_ for _ in ()).throw(AssertionError("kosmamali")))
+    _temel(http)
+    sonuc = _paylas(video, yayin_secenekleri={"tiktok_kapak_dosya": str(kapak), "kare_kapak": False})
+    assert http.barindirma_kw[0]["dosya"] == video
+    assert "metadata" not in _olustur_girdisi(http)["assets"][0]["video"]
+    assert "kare kapak kapali" in sonuc["results"]["tiktok"]["cover"]
+
+    http.kurallar.clear()
+    http.cagrilar.clear()
+    _temel(http)
+
+    def _bozuk(*a, **k):
+        raise ortak.YayinHatasi("ffprobe yok")
+
+    monkeypatch.setattr(kapak_karesi, "kapakli_kopya", _bozuk)
+    sonuc = _paylas(video, yayin_secenekleri={"tiktok_kapak_dosya": str(kapak)})
+    assert sonuc["results"]["tiktok"]["post_id"] == "7711501772254104846"  # kapak yuzunden DUSMEDI
+    assert any("kapak karesi eklenemedi" in u for u in sonuc["warnings"])
+
+
+def test_zamanli_gonderi_video_kopyasi_saklanir_ve_takibe_girer(http, video):
+    zaman = (datetime.now(timezone.utc) + timedelta(days=8)).replace(microsecond=0)
+    _temel(http, olustur=_gql({"createPost": {"__typename": "PostActionSuccess", "post": {
+        "id": "BP8", "status": "scheduled", "dueAt": zaman.strftime("%Y-%m-%dT%H:%M:%S.000Z")}}}))
+    http.adres_listesi = [("https://drive.usercontent.google.com/download?id=D1&export=download&confirm=t", "drive")]
+    sonuc = _paylas(video, yayin_secenekleri={"zaman": zaman.isoformat()})
+    assert sonuc["status"] == "scheduled" and sonuc["results"]["tiktok"]["hosting"] == "drive"
+    assert http.barindirma_kw[0]["yenilenebilir"] is True
+    assert http.barindirma_kw[0]["sira"] == barindirma.BUFFER_SIRA  # catbox Buffer sirasinda YOK
+    kayit = buffer_takip.bul("BP8")
+    assert kayit["platform"] == "tiktok" and kayit["anahtar_env"] == "BUFFER_API_KEY"
+    assert kayit["barindirma"] == "drive" and kayit["barindirma_bitis"] is None
+    saklanan = buffer_takip.video_klasoru() / kayit["video"].split("\\")[-1].split("/")[-1]
+    assert saklanan.is_file() and saklanan.read_bytes() == video.read_bytes()
+    assert http.barindirma_kw[0]["dosya"].parent == buffer_takip.video_klasoru()
+
+
+def test_buffer_adresi_okuyamazsa_siradaki_barindirma_denenir(http, video):
+    okunamadi = _gql({"createPost": {"__typename": "InvalidInputError",
+                                     "message": "Invalid post: Video could not be read from its URL."}})
+    tamam = _gql({"createPost": {"__typename": "PostActionSuccess", "post": {"id": "BP1", "status": "sending"}}})
+    _temel(http, olustur=None)
+    http.ekle("POST", "api.buffer.com", okunamadi, tamam, kosul=graphql_icerir("createPost"))
+    http.kurallar.insert(0, http.kurallar.pop())  # bu kural _temel'in createPost kuralindan once eslessin
+    http.adres_listesi = [("https://a.ornek/1.mp4", "kie"), ("https://b.ornek/2.mp4", "uguu")]
+    sonuc = _paylas(video)
+    assert sonuc["results"]["tiktok"]["hosting"] == "uguu"
+    adresler = [kw["json"]["variables"]["i"]["assets"][0]["video"]["url"]
+                for _, _, kw in http.bul("POST", "api.buffer.com", graphql_icerir("createPost"))]
+    assert adresler == ["https://a.ornek/1.mp4", "https://b.ornek/2.mp4"]
 
 
 def test_oran_basligi_okunur_ve_azalinca_uyarir(caplog):

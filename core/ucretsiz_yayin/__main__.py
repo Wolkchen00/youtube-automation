@@ -15,6 +15,12 @@ Faz 2 (yazan komutlar; hepsinin --kuru secenegi var):
   python -m core.ucretsiz_yayin kuyruk [liste|yeniden ID|iptal ID]
   python -m core.ucretsiz_yayin oto-mesaj [liste|ekle ...|sil ID|kos [--kuru]]
   python -m core.ucretsiz_yayin olcum --profil P [--youtube ID] [--instagram ID] [--tiktok ID]  # salt okuma
+
+Faz 3 (27 Kas):
+  python -m core.ucretsiz_yayin buffer-takip [liste|kos [--kuru]]   # Buffer gonderileri: adres sagligi, IG ilk yorum
+  python -m core.ucretsiz_yayin yt-oto-cevap [liste|ekle ...|sil ID|kos [--kuru]]  # YouTube acik cevap
+  python -m core.ucretsiz_yayin buffer-ig-dene --profil P   # IG kanali baglaninca BIR KEZ: taslakta alan olcumu
+  python -m core.ucretsiz_yayin drive-bagla --kaynak <izin.json>  # var olan drive.file iznini barindirmaya bagla
 """
 from __future__ import annotations
 
@@ -46,10 +52,16 @@ def _kontrol(ag: bool) -> int:
             yt, yt_kaynak = None, f"BOZUK ({hata})"
         ig, ig_kaynak = profiller.ig_belirtec(profil)
         bf, bf_kaynak = profiller.buffer_anahtar(profil)
+        bf_ig, bf_ig_kaynak = profiller.buffer_anahtar(profil, "instagram")
+        ig_kanal = profiller.buffer_kanal_adi(profil, "instagram")
         print(f"  youtube  : {'VAR' if yt else 'YOK'} , {yt_kaynak}")
         print(f"  instagram: {'VAR' if ig else 'YOK'} , {ig_kaynak}")
         print(f"  tiktok   : buffer kanali {profil.get('buffer_tiktok') or 'TANIMSIZ'}, "
               f"anahtar {'VAR' if bf else 'YOK'} ({bf_kaynak})")
+        if ig_kanal:
+            print(f"  ig zamanlama: buffer kanali {ig_kanal}, anahtar {'VAR' if bf_ig else 'YOK'} ({bf_ig_kaynak})")
+        else:
+            print("  ig zamanlama: Buffer kanali tanimsiz (ileri saatli IG yerel kuyruga, PC acik olmali)")
         if not ag:
             continue
         if yt:
@@ -74,6 +86,90 @@ def _kontrol(ag: bool) -> int:
                 print(f"    buffer tiktok kanali bagli: {kanal['name']} (kalan istek {b.kalan})")
             except ortak.YayinHatasi as hata:
                 print(f"    buffer: {ortak.maskele(hata)}")
+        if bf_ig and ig_kanal:
+            from . import buffer_instagram
+            kanal, neden = buffer_instagram.kanal_durumu(profil)
+            print(f"    buffer instagram: {'BAGLI ' + str(kanal.get('name')) if kanal else 'HAZIR DEGIL: ' + neden}")
+    from . import barindirma
+    drive, drive_kaynak = profiller.drive_belirtec()
+    print(f"\nbarindirma: dogrudan IG {','.join(barindirma.sira())} | Buffer {','.join(barindirma.buffer_sira())} "
+          f"| drive izni {'VAR' if drive else 'YOK'} ({drive_kaynak})")
+    return 0
+
+
+def _buffer_takip(a) -> int:
+    from . import bekci, buffer_takip
+
+    if a.islem == "liste":
+        print(buffer_takip.durum_metni())
+        return 0
+    bekci.anahtarlari_yukle()
+    print(json.dumps(buffer_takip.tur(kuru=a.kuru), ensure_ascii=False))
+    return 0
+
+
+def _yt_oto_cevap(a) -> int:
+    from . import bekci, yt_oto_cevap
+
+    if a.islem == "liste":
+        for t in yt_oto_cevap.liste():
+            cevap = t.get("cevaplanan") or {}
+            print(f"{t['id']}  bitis {t.get('bitis')}  anahtar {','.join(t.get('anahtarlar') or [])}  "
+                  f"cevap {len(t.get('cevaplar') or [])} metin  cevaplanan {len(cevap)}  atlanan {len(t.get('atlanan') or {})}")
+        return 0
+    if a.islem == "sil":
+        print("silindi" if yt_oto_cevap.sil(a.id or "") else "bulunamadi")
+        return 0
+    if a.islem == "kos":
+        bekci.anahtarlari_yukle()
+        print(json.dumps(yt_oto_cevap.tur(kuru=a.kuru), ensure_ascii=False))
+        return 0
+    if not (a.video and a.anahtar and a.cevap):
+        sys.exit("yt-oto-cevap ekle: --video, --anahtar ve en az bir --cevap gerekli")
+    try:
+        t = yt_oto_cevap.ekle(a.profil, a.video, a.anahtar.split(","), a.cevap, gun=a.gun, eskileri_de=a.eskileri_de)
+    except ortak.YayinHatasi as hata:
+        sys.exit(f"kurulamadi: {ortak.maskele(hata)}")
+    print(f"takipci kuruldu: {t['id']} (bitis {t['bitis']})")
+    return 0
+
+
+def _buffer_ig_dene(profil_adi: str) -> int:
+    from . import bekci, buffer_instagram
+
+    bekci.anahtarlari_yukle()
+    profil = profiller.profil_bul(profil_adi)
+    if profil is None:
+        sys.exit(f"profil tanimsiz: {profil_adi}")
+    return 0 if buffer_instagram.taslak_dene(profil) else 1
+
+
+def _drive_bagla(kaynak: str) -> int:
+    """Var olan bir Drive iznini (drive.file) barindirmaya bagla: dogrula, secrets_local'a kopyala."""
+    from pathlib import Path
+
+    from . import barindirma
+
+    yol = Path(kaynak)
+    try:
+        belirtec = json.loads(yol.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as hata:
+        sys.exit(f"izin dosyasi okunamadi: {type(hata).__name__}")
+    for alan in ("refresh_token", "client_secret", "token"):
+        ortak.gizli_kaydet(belirtec.get(alan))
+    kapsamlar = belirtec.get("scopes") or belirtec.get("scope") or []
+    if isinstance(kapsamlar, str):
+        kapsamlar = kapsamlar.split()
+    if not set(kapsamlar) & barindirma.DRIVE_KAPSAMLARI:
+        sys.exit("bu izin Drive'a yazamaz (drive.file ya da drive kapsami yok); yeni izin akisi bu komutta YOK")
+    hedef = profiller.drive_belirtec_dosya()
+    hedef.parent.mkdir(parents=True, exist_ok=True)
+    hedef.write_text(json.dumps(belirtec), encoding="utf-8")
+    barindirma._DRIVE_ERISIM.update(tok=None, bitis=0.0)
+    if barindirma._drive_basligi() is None:
+        hedef.unlink()
+        sys.exit("izin yenilenemedi; kaydedilmedi")
+    print(f"tamam: Drive barindirma izni secrets_local/{hedef.name} dosyasina yazildi (git disi)")
     return 0
 
 
@@ -233,6 +329,23 @@ def main(argv=None) -> int:
     om.add_argument("--gun", type=int, default=15)
     om.add_argument("--sablon", action="store_true", help="dugmeleri Instagram dugme sablonuyla dene")
     om.add_argument("--kuru", action="store_true")
+    bt = alt.add_parser("buffer-takip", help="Buffer'a zamanlanan gonderilerin takibi (bekci her turda kosar)")
+    bt.add_argument("islem", nargs="?", default="liste", choices=("liste", "kos"))
+    bt.add_argument("--kuru", action="store_true")
+    yc = alt.add_parser("yt-oto-cevap", help="YouTube anahtar kelimeli acik cevap")
+    yc.add_argument("islem", nargs="?", default="liste", choices=("liste", "ekle", "sil", "kos"))
+    yc.add_argument("id", nargs="?")
+    yc.add_argument("--profil", default="sentinalihsandaily")
+    yc.add_argument("--video", help="YouTube video kimligi ya da adresi")
+    yc.add_argument("--anahtar", help="virgulle anahtar kelimeler")
+    yc.add_argument("--cevap", action="append", help="cevap metni (tekrarlanabilir, sirayla kullanilir, en fazla 5)")
+    yc.add_argument("--gun", type=int, default=15)
+    yc.add_argument("--eskileri-de", action="store_true", help="takipciden onceki yorumlara da cevap ver")
+    yc.add_argument("--kuru", action="store_true")
+    bd = alt.add_parser("buffer-ig-dene", help="Buffer IG kanalinda TASLAK olcumu (yayin yok, taslaklar silinir)")
+    bd.add_argument("--profil", default="TheUnfinishedai")
+    dr = alt.add_parser("drive-bagla", help="var olan Drive (drive.file) iznini barindirmaya bagla")
+    dr.add_argument("--kaynak", required=True, help="authorized_user JSON dosyasi")
     ol = alt.add_parser("olcum", help="salt okuma: yeni yolun olcumleri")
     ol.add_argument("--profil", required=True)
     for plat in PLATFORMLAR:
@@ -255,6 +368,14 @@ def main(argv=None) -> int:
         return 0
     if a.komut == "kuyruk":
         return _kuyruk(a)
+    if a.komut == "buffer-takip":
+        return _buffer_takip(a)
+    if a.komut == "yt-oto-cevap":
+        return _yt_oto_cevap(a)
+    if a.komut == "buffer-ig-dene":
+        return _buffer_ig_dene(a.profil)
+    if a.komut == "drive-bagla":
+        return _drive_bagla(a.kaynak)
     if a.komut == "oto-mesaj":
         if a.islem == "ekle" and not (a.medya and a.anahtar and a.mesaj):
             sys.exit("oto-mesaj ekle: --medya, --anahtar ve --mesaj gerekli")

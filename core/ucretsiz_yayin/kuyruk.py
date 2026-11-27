@@ -3,6 +3,8 @@
 Neden var:
 - Instagram'in sunucu tarafli zamanlamasi YOK. Ileri saatli Reels kuyruga girer, bekci
   saatinde paylasir (video kuyruk klasorune KOPYALANIR, kaynak tasinsa da durur).
+  27 Kas faz 3: profilde Buffer IG kanali bagliysa ileri saatli IG Buffer'a gider
+  (buffer_instagram.py); bu kuyruk o durumda yalniz yedek yoldur.
 - YouTube'da zamanli (private + publishAt) videoya yorum yazilamaz. Ilk yorum kuyruga
   girer, bekci video herkese acilinca yazar.
 

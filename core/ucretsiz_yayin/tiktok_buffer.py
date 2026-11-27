@@ -1,7 +1,8 @@
-"""TikTok'a Buffer GraphQL API'si (https://api.buffer.com/) uzerinden paylasim.
+"""Buffer GraphQL API'si (https://api.buffer.com/): TikTok paylasimi ve ortak Buffer istemcisi.
 
-Yayin_Zamanlayici/buffer_zamanla.py ve Shorts_Fabrikasi/infrastructure/buffer_publisher.py
-derslerinin tasindigi yer:
+Ileri saatli Instagram da Buffer'dan gider (buffer_instagram.py bu modulun `paylas`ini
+kullanir). Yayin_Zamanlayici/buffer_zamanla.py ve Shorts_Fabrikasi/infrastructure/
+buffer_publisher.py derslerinin tasindigi yer:
 - createPost bir UNION dondurur. Hata da HTTP 200 ile ve `errors` alani BOS gelir:
   `__typename != PostActionSuccess` ise BASARISIZ.
 - TikTok basligi `metadata.tiktok.title` ister.
@@ -15,12 +16,27 @@ derslerinin tasindigi yer:
 - Istek tavani basligi `ratelimit: "15m"; r=146; ..., "24h"; r=596; ..., "30d"; r=2996`
   (pencere basina 150 / 600 / 3000). `x-ratelimit-remaining` 30 GUNLUK penceredir.
 - dailyPostingLimits: kanal basina gunde 25.
+
+27 Kas 2026 canli TASLAK denemeleri (saveToDraft, okundu, hemen deletePost; hicbir sey
+yayinlanmadi), kanal aksam.dizisi TikTok:
+- catbox adresi createPost'ta da editPost'ta da "Invalid post: Video could not be read from
+  its URL" (InvalidInputError) ile reddedildi. Drive ve kie adresi kabul edildi. Barindirma
+  sirasi buna gore (barindirma.BUFFER_SIRA); okunamayan adreste siradaki servis denenir.
+- editPost { id, assets } YALNIZ videoyu degistirir: dueAt, metin, durum (draft) aynen kaldi,
+  yeni kaynak + yeni thumbnailOffset okundu. Bekci olen adresi boyle yeniler.
+- Son kare hilesi (kapak_karesi.py): 6.0 sn videoya 0.3 sn kirmizi kapak eklendi,
+  thumbnailOffset 6150 verildi; Buffer'in urettigi kapak karesi (images.buffer.com) KIRMIZI,
+  yani kapak gorseli. TikTok'a giden kare zamani bu deger (API: video_cover_timestamp_ms).
+- Varlik `video { durationMs, thumbnailOffset }` geri okunuyor; Buffer videoyu kaydederken
+  kaynak adresi degistirmiyor (source hala barindirma adresi): adres gonderi anina dek yasamali.
 """
 from __future__ import annotations
 
 import os
 import re
+import tempfile
 from datetime import timedelta
+from pathlib import Path
 
 from ..env import logger
 from . import barindirma, ortak
@@ -32,17 +48,31 @@ YOKLAMA_ARALIKLARI = (10, 15, 20, 30, 45, 60)
 AZAMI_BEKLEME_SN = 600
 ZAMAN_PAYI = timedelta(minutes=2)
 UYARI_ESIKLERI = {"15m": 15, "24h": 50, "30d": 200}
+TIKTOK_METIN_TAVANI = 2200
+AZAMI_BARINDIRMA = 2
+OKUNAMADI = "could not be read"
+SERVIS_ADI = {"tiktok": "TikTok", "instagram": "Instagram"}
 
-OLUSTUR = """mutation($i:CreatePostInput!){ createPost(input:$i){
-  __typename
-  ... on PostActionSuccess { post { id status dueAt externalLink } }
+_SONUC_PARCALARI = """
   ... on RestProxyError { message }
   ... on InvalidInputError { message }
   ... on LimitReachedError { message }
   ... on UnauthorizedError { message }
   ... on NotFoundError { message }
-  ... on UnexpectedError { message }
+  ... on UnexpectedError { message }"""
+
+OLUSTUR = """mutation($i:CreatePostInput!){ createPost(input:$i){
+  __typename
+  ... on PostActionSuccess { post { id status dueAt externalLink } }""" + _SONUC_PARCALARI + """
 } }"""
+
+DUZENLE = """mutation($i:EditPostInput!){ editPost(input:$i){
+  __typename
+  ... on PostActionSuccess { post { id status dueAt } }""" + _SONUC_PARCALARI + """
+} }"""
+
+SIL = """mutation($i:DeletePostInput!){ deletePost(input:$i){
+  __typename ... on DeletePostSuccess { id } ... on VoidMutationError { message } } }"""
 
 KANALLAR = """query($k:ChannelsInput!){ channels(input:$k){
   id name service isDisconnected isLocked } }"""
@@ -55,6 +85,10 @@ GONDERI = """query($i:PostInput!){ post(input:$i){
   id status dueAt sentAt externalLink error{ message } } }"""
 
 _ORAN = re.compile(r'"(\w+)"\s*;\s*r=(\d+)')
+
+
+class KanalYok(ortak.KimlikHatasi):
+    """Profilde tanimli Buffer kanali bu hesapta bagli degil (ya da kopuk/kilitli)."""
 
 
 class Buffer:
@@ -110,18 +144,25 @@ def organizasyon(b: Buffer) -> str:
     return str(orglar[0]["id"])
 
 
-def kanal_bul(b: Buffer, org: str, ad: str) -> dict:
-    kanallar = b.sor(KANALLAR, {"k": {"organizationId": org}}).get("channels") or []
-    adaylar = [k for k in kanallar if k.get("service") == "tiktok"
+def kanallar(b: Buffer, org: str) -> list[dict]:
+    return b.sor(KANALLAR, {"k": {"organizationId": org}}).get("channels") or []
+
+
+def kanal_bul(b: Buffer, org: str, ad: str, servis: str = "tiktok") -> dict:
+    """Bu hesaptaki `servis` (tiktok/instagram) kanali. Yoksa/kopuksa KanalYok."""
+    servis_adi = SERVIS_ADI.get(servis, servis)
+    hepsi = kanallar(b, org)
+    adaylar = [k for k in hepsi if k.get("service") == servis
                and str(k.get("name") or "").casefold() == str(ad).casefold()]
     if not adaylar:
-        bagli = sorted(str(k.get("name")) for k in kanallar if k.get("service") == "tiktok")
-        raise ortak.KimlikHatasi(f"Buffer'da '{ad}' TikTok kanali yok (bagli TikTok: {bagli or 'yok'})")
+        bagli = sorted(str(k.get("name")) for k in hepsi if k.get("service") == servis)
+        raise KanalYok(f"Buffer'da '{ad}' {servis_adi} kanali yok (bu hesapta bagli {servis_adi}: "
+                       f"{bagli or 'yok'}); Buffer'da bagla")
     kanal = adaylar[0]
     if kanal.get("isDisconnected"):
-        raise ortak.KimlikHatasi(f"Buffer'daki '{ad}' TikTok baglantisi kopuk; Buffer'da yeniden bagla")
+        raise KanalYok(f"Buffer'daki '{ad}' {servis_adi} baglantisi kopuk; Buffer'da yeniden bagla")
     if kanal.get("isLocked"):
-        raise ortak.KimlikHatasi(f"Buffer'daki '{ad}' kanali kilitli (plan siniri)")
+        raise KanalYok(f"Buffer'daki '{ad}' kanali kilitli (plan siniri)")
     return kanal
 
 
@@ -145,18 +186,37 @@ def tiktok_kimligi(link: str | None) -> str | None:
     return eslesme.group(1) if eslesme else None
 
 
-def _gonderildi_govdesi(post: dict, ek: dict | None = None, uyarilar=None) -> dict:
+def _gonderildi_govdesi(post: dict, ek: dict | None = None, uyarilar=None, platform: str = "tiktok") -> dict:
     link = post.get("externalLink")
-    tiktok_id = tiktok_kimligi(link)
-    bilgi = {"buffer_post_id": post.get("id"), "tiktok_video_id": tiktok_id,
-             "sent_at": post.get("sentAt")}
+    bilgi = {"buffer_post_id": post.get("id"), "sent_at": post.get("sentAt")}
+    if platform == "tiktok":
+        tiktok_id = tiktok_kimligi(link)
+        bilgi["tiktok_video_id"] = tiktok_id
+        kimlik = tiktok_id or f"buffer:{post.get('id')}"
+    else:
+        kimlik = f"buffer:{post.get('id')}"
     bilgi.update(ek or {})
-    return ortak.basari("tiktok", post_id=tiktok_id or f"buffer:{post.get('id')}",
-                        url=link or None, ek=bilgi, uyarilar=uyarilar)
+    return ortak.basari(platform, post_id=kimlik, url=link or None, ek=bilgi, uyarilar=uyarilar)
 
 
 def gonderi(b: Buffer, post_id: str) -> dict:
     return b.sor(GONDERI, {"i": {"id": post_id}}).get("post") or {}
+
+
+def adres_degistir(b: Buffer, post_id: str, adres: str, ofset: int | None = None) -> None:
+    """Zamanli gonderinin videosunu yeni adresle degistir (editPost, yalniz assets). Olmazsa YayinHatasi."""
+    video: dict = {"url": adres}
+    if ofset is not None:
+        video["metadata"] = {"thumbnailOffset": int(ofset)}
+    sonuc = b.sor(DUZENLE, {"i": {"id": post_id, "assets": [{"video": video}]}}).get("editPost") or {}
+    if sonuc.get("__typename") != "PostActionSuccess":
+        mesaj = ortak.maskele(str(sonuc.get("message") or sonuc)[:300])
+        raise ortak.YayinHatasi(f"Buffer editPost reddetti ({sonuc.get('__typename')}): {mesaj}")
+
+
+def sil(b: Buffer, post_id: str) -> bool:
+    sonuc = b.sor(SIL, {"i": {"id": post_id}}).get("deletePost") or {}
+    return sonuc.get("__typename") == "DeletePostSuccess"
 
 
 def bekle(b: Buffer, post_id: str) -> tuple[str, dict]:
@@ -182,105 +242,219 @@ def bekle(b: Buffer, post_id: str) -> tuple[str, dict]:
             return "pending", post
 
 
-def girdi_kur(kanal_id: str, metin: str, baslik: str, adres: str, zaman, sec) -> dict:
+# --------------------------------------------------------------------------- girdi ve hazirlik
+
+def girdi(kanal_id: str, metin: str, adres: str, metadata: dict, zaman, ofset: int | None = None) -> dict:
     video = {"url": adres}
-    if sec.tiktok_kapak_ms is not None:
-        video["metadata"] = {"thumbnailOffset": int(sec.tiktok_kapak_ms)}
-    tiktok = {"title": str(baslik or "")[:90]}
-    if sec.yapay_zeka is not None:
-        tiktok["isAiGenerated"] = bool(sec.yapay_zeka)
-    girdi = {
+    if ofset is not None:
+        video["metadata"] = {"thumbnailOffset": int(ofset)}
+    sonuc = {
         "channelId": kanal_id,
         "text": metin,
         "assets": [{"video": video}],
-        "metadata": {"tiktok": tiktok},
+        "metadata": metadata,
         "schedulingType": "automatic",
         "needsApproval": False,
         "mode": "shareNow",
     }
     if zaman is not None:
-        girdi["mode"] = "customScheduled"
-        girdi["dueAt"] = ortak.iso_z(zaman)
-    return girdi
+        sonuc["mode"] = "customScheduled"
+        sonuc["dueAt"] = ortak.iso_z(zaman)
+    return sonuc
 
 
-def yayinla(video_path, baslik: str, kullanici: str, social_caption: str, ilk_yorum: str,
-            sec, profil: dict) -> dict | None:
+def girdi_kur(kanal_id: str, metin: str, baslik: str, adres: str, zaman, sec) -> dict:
+    """TikTok girdisi (geriye uyum)."""
+    return girdi(kanal_id, metin, adres, {"tiktok": tiktok_metadata(baslik, sec)}, zaman, sec.tiktok_kapak_ms)
+
+
+def tiktok_metadata(baslik: str, sec) -> dict:
+    tiktok = {"title": str(baslik or "")[:90]}
+    if sec.yapay_zeka is not None:
+        tiktok["isAiGenerated"] = bool(sec.yapay_zeka)
+    return tiktok
+
+
+def ilk_yorumu_metne_ekle(metin: str, ilk_yorum: str, acik: bool = True) -> tuple[str, str | None, str | None]:
+    """(metin, sonuc notu, uyari). TikTok'ta yorum yazan API yok: ilk yorum aciklamanin sonuna."""
+    yorum = str(ilk_yorum or "").strip()
+    if not yorum:
+        return metin, None, None
+    if not acik:
+        return metin, "yazilmadi (aciklamaya ekleme kapali)", \
+            "TikTok ilk yorumu yazilmadi (API'de yorum yok, aciklamaya ekleme kapali)"
+    if yorum in metin:
+        return metin, "aciklamada zaten var", None
+    yeni = f"{metin.rstrip()}\n\n{yorum}" if metin.strip() else yorum
+    if len(yeni) > TIKTOK_METIN_TAVANI:
+        return metin, "eklenmedi (aciklama 2.200 haneyi asardi)", \
+            f"TikTok ilk yorumu aciklamaya sigmadi ({len(yeni)} > {TIKTOK_METIN_TAVANI} hane); eklenmedi"
+    return yeni, "aciklamanin sonuna eklendi (TikTok API'sinde yorum yok)", None
+
+
+def video_hazirla(dosya: Path, kapak_dosya, kare_kapak: bool, gecici: Path) -> tuple[Path, int | None, str | None, str | None]:
+    """(gidecek dosya, kapak ofseti ms, kapak notu, uyari). Kapak hilesi olmazsa orijinal gider."""
+    if not kapak_dosya:
+        return dosya, None, None, None
+    if not kare_kapak:
+        return dosya, None, "kare kapak kapali (kapak gorseli kullanilmadi)", None
+    from . import kapak_karesi
+    try:
+        yol, ofset = kapak_karesi.kapakli_kopya(dosya, kapak_dosya, gecici)
+    except ortak.YayinHatasi as hata:
+        return dosya, None, None, f"kapak karesi eklenemedi, varsayilan kare ile devam: {ortak.maskele(hata)}"
+    return yol, ofset, f"kapak gorseli son {kapak_karesi.PARCA_SN} sn kare olarak eklendi ({ofset} ms)", None
+
+
+def _olustur(b: Buffer, kanal_id: str, dosya: Path, metin: str, metadata: dict, zaman, ofset,
+             gereken: timedelta, yenilenebilir: bool) -> tuple[dict, str, str]:
+    """(createPost sonucu, adres, servis). Buffer adresi okuyamazsa siradaki barindirma denenir."""
+    denenen = 0
+    for adres, servis in barindirma.adresler(dosya, en_az_sure=gereken, sira_=barindirma.buffer_sira(),
+                                             yenilenebilir=yenilenebilir):
+        denenen += 1
+        sonuc = b.sor(OLUSTUR, {"i": girdi(kanal_id, metin, adres, metadata, zaman, ofset)}).get("createPost") or {}
+        if (sonuc.get("__typename") != "PostActionSuccess" and OKUNAMADI in str(sonuc.get("message") or "").lower()
+                and denenen < AZAMI_BARINDIRMA):
+            logger.warning(f"Buffer {servis} adresinden videoyu okuyamadi; siradaki barindirma deneniyor")
+            barindirma.birak(adres, servis)
+            continue
+        return sonuc, adres, servis
+    raise ortak.YayinHatasi("video icin Buffer'in okuyabildigi herkese acik adres alinamadi (barindirma)")
+
+
+def _sil_sessiz(yol: Path | None) -> None:
+    if yol is not None:
+        try:
+            yol.unlink()
+        except OSError:
+            pass
+
+
+def paylas(platform: str, profil: dict, video_path, metin: str, metadata: dict, sec, *,
+           kapak_dosya=None, sabit_ofset: int | None = None, uyarilar: list[str] | None = None,
+           ek: dict | None = None, takip_ek: dict | None = None, on_hazirlik=None) -> dict | None:
+    """Buffer'a tek gonderi (TikTok ya da Instagram). Ileri saatli ise customScheduled + takip.
+
+    Ileri saatli gonderide gidecek dosyanin kopyasi `buffer_videolar/`'da gonderi gidene dek
+    TUTULUR (bekci adres olurse oradan yeniden barindirir) ve buffer_takip'e yazilir."""
     from . import profiller
 
-    anahtar, kaynak = profiller.buffer_anahtar(profil)
+    etiket = platform.upper()
+    anahtar_env = profiller.buffer_anahtar_env(profil, platform)
+    anahtar, kaynak = profiller.env_anahtari(anahtar_env)
     if not anahtar:
-        logger.error(f"❌ TIKTOK Buffer anahtari yok: profil {profil['profil']}, anahtar {kaynak}")
+        logger.error(f"❌ {etiket} Buffer anahtari yok: profil {profil['profil']}, anahtar {kaynak}")
         return None
-    kanal_adi = profil.get("buffer_tiktok")
+    kanal_adi = profiller.buffer_kanal_adi(profil, platform)
     if not kanal_adi:
-        logger.error(f"❌ TIKTOK profil {profil['profil']} icin Buffer TikTok kanali tanimsiz (buffer_tiktok)")
+        alan = "buffer_instagram" if platform == "instagram" else "buffer_tiktok"
+        logger.error(f"❌ {etiket} profil {profil['profil']} icin Buffer kanali tanimsiz ({alan})")
         return None
 
-    uyarilar: list[str] = []
-    if ilk_yorum:
-        uyarilar.append("Buffer TikTok ilk yorumu desteklemiyor; ilk yorum yazilmadi")
+    uyarilar = list(uyarilar or [])
+    ek = dict(ek or {})
     zaman = ortak.zaman_coz(sec.zaman)
     if zaman is not None and zaman <= ortak.simdi() + ZAMAN_PAYI:
-        logger.warning(f"⚠️ TIKTOK zaman {ortak.iso_z(zaman)} gecmis ya da cok yakin; hemen paylasiliyor")
+        logger.warning(f"⚠️ {etiket} zaman {ortak.iso_z(zaman)} gecmis ya da cok yakin; hemen paylasiliyor")
         zaman = None
 
     b = Buffer(anahtar)
     org = organizasyon(b)
-    kanal = kanal_bul(b, org, kanal_adi)
+    kanal = kanal_bul(b, org, kanal_adi, platform)
     yer_var_mi(b, org, kanal["id"])
 
-    gereken = (zaman - ortak.simdi()) if zaman is not None else timedelta(minutes=30)
-    adres, servis = next(barindirma.adresler(video_path, en_az_sure=gereken), (None, None))
-    if not adres:
-        raise ortak.YayinHatasi("video icin herkese acik adres alinamadi (barindirma)")
-
-    metin = str(social_caption or baslik or "")[:2100]
-    girdi = girdi_kur(kanal["id"], metin, baslik, adres, zaman, sec)
-    try:
-        sonuc = b.sor(OLUSTUR, {"i": girdi}).get("createPost") or {}
-    except ortak.AgHatasi as hata:
-        # Istek Buffer'a ulasip gonderi olusmus olabilir; kimlik yok. Yeniden gonderme YOK.
-        ortak.bekleyen_kaydet("tiktok", f"createPost cevabi alinamadi, gonderi olusmus olabilir: {hata}", None)
-        logger.error("❌ TIKTOK Buffer cevabi alinamadi; mukerrer riskine karsi yeniden gonderilmeyecek")
-        return None
+    saklanan: Path | None = None
+    with tempfile.TemporaryDirectory(prefix=f"ucretsiz_{platform}_") as gecici:
+        dosya = Path(video_path)
+        if on_hazirlik is not None:
+            dosya = on_hazirlik(dosya, Path(gecici))
+        dosya, ofset, kapak_notu, kapak_uyarisi = video_hazirla(dosya, kapak_dosya, sec.kare_kapak, Path(gecici))
+        if kapak_notu:
+            ek["cover"] = kapak_notu
+        if kapak_uyarisi:
+            uyarilar.append(kapak_uyarisi)
+        if ofset is None:
+            ofset = sabit_ofset
+        if zaman is not None:
+            from . import buffer_takip
+            saklanan = buffer_takip.video_sakla(dosya)
+            dosya = saklanan
+        gereken = (zaman - ortak.simdi()) if zaman is not None else timedelta(minutes=30)
+        try:
+            sonuc, adres, servis = _olustur(b, kanal["id"], dosya, metin, metadata, zaman, ofset, gereken,
+                                            yenilenebilir=zaman is not None)
+        except ortak.AgHatasi as hata:
+            # Istek Buffer'a ulasip gonderi olusmus olabilir; kimlik yok. Yeniden gonderme YOK.
+            ortak.bekleyen_kaydet(platform, f"createPost cevabi alinamadi, gonderi olusmus olabilir: {hata}", None)
+            logger.error(f"❌ {etiket} Buffer cevabi alinamadi; mukerrer riskine karsi yeniden gonderilmeyecek")
+            _sil_sessiz(saklanan)  # gonderi kimligi yok: takip edilemez, kopya ise yaramaz
+            return None
+        except ortak.YayinHatasi:
+            _sil_sessiz(saklanan)
+            raise
     tur = sonuc.get("__typename")
-    if tur != "PostActionSuccess":
-        mesaj = ortak.maskele(str(sonuc.get("message") or sonuc)[:300])
-        logger.error(f"❌ TIKTOK Buffer reddetti (HTTP 200, {tur}): {mesaj}")
-        return None
     post = sonuc.get("post") or {}
     post_id = str(post.get("id") or "")
-    if not post_id:
-        logger.error("❌ TIKTOK Buffer gonderi kimligi dondurmedi")
+    if tur != "PostActionSuccess" or not post_id:
+        mesaj = ortak.maskele(str(sonuc.get("message") or sonuc)[:300])
+        logger.error(f"❌ {etiket} Buffer reddetti (HTTP 200, {tur}): {mesaj}")
+        barindirma.birak(adres, servis)
+        _sil_sessiz(saklanan)
         return None
-    ek = {"buffer_post_id": post_id, "buffer_channel": kanal.get("name"), "hosting": servis,
-          "ai_label": girdi["metadata"]["tiktok"].get("isAiGenerated")}
+    ek.update({"buffer_post_id": post_id, "buffer_channel": kanal.get("name"), "hosting": servis,
+               "ai_label": (metadata.get(platform) or {}).get("isAiGenerated")})
+    if ofset is not None:
+        ek["thumbnail_offset_ms"] = ofset
 
     if zaman is not None:
         ek["due_at"] = post.get("dueAt") or ortak.iso_z(zaman)
-        return ortak.basari("tiktok", post_id=f"buffer:{post_id}", status="scheduled",
-                            ek=ek, uyarilar=uyarilar)
+        try:
+            from . import buffer_takip
+            buffer_takip.kaydet(
+                post_id=post_id, profil=profil["profil"], platform=platform, anahtar_env=anahtar_env,
+                kanal=kanal.get("name"), due_at=ek["due_at"], video=saklanan, adres=adres, servis=servis,
+                ofset=ofset, **(takip_ek or {}))
+            ek["takip"] = "bekci (adres sagligi" + (", ilk yorum" if (takip_ek or {}).get("ilk_yorum") else "") + ")"
+        except Exception as hata:  # noqa: BLE001 , gonderi Buffer'da kuruldu; takip yazilamadi uyarisi
+            uyarilar.append(f"Buffer gonderisi kuruldu ama takip kaydi yazilamadi: {ortak.maskele(hata)}")
+        return ortak.basari(platform, post_id=f"buffer:{post_id}", status="scheduled", ek=ek, uyarilar=uyarilar)
 
     durum, post = bekle(b, post_id)
     if durum == "sent":
-        return _gonderildi_govdesi(post, ek, uyarilar)
+        barindirma.birak(adres, servis)
+        return _gonderildi_govdesi(post, ek, uyarilar, platform)
     if durum == "error":
+        barindirma.birak(adres, servis)
         mesaj = ortak.maskele(str((post.get("error") or {}).get("message") or "bilinmeyen hata")[:300])
-        logger.error(f"❌ TIKTOK Buffer gonderisi hata verdi: {mesaj}")
+        logger.error(f"❌ {etiket} Buffer gonderisi hata verdi: {mesaj}")
         return None
     ortak.bekleyen_kaydet(
-        "tiktok", f"Buffer gonderisi {AZAMI_BEKLEME_SN} sn icinde gitmedi (durum {post.get('status')})",
+        platform, f"Buffer gonderisi {AZAMI_BEKLEME_SN} sn icinde gitmedi (durum {post.get('status')})",
         f"buffer:{profil['profil']}:{post_id}",
     )
-    logger.error("❌ TIKTOK gonderisi Buffer kuyrugunda; dogrulanamadi, yeniden gonderilmeyecek")
+    logger.error(f"❌ {etiket} gonderisi Buffer kuyrugunda; dogrulanamadi, yeniden gonderilmeyecek")
     return None
 
 
-def mutabakat(profil: dict, post_id: str) -> tuple[str, str, dict | None]:
+# --------------------------------------------------------------------------- TikTok
+
+def yayinla(video_path, baslik: str, kullanici: str, social_caption: str, ilk_yorum: str,
+            sec, profil: dict) -> dict | None:
+    uyarilar: list[str] = []
+    metin = str(social_caption or baslik or "")[:2100]
+    metin, yorum_notu, yorum_uyarisi = ilk_yorumu_metne_ekle(metin, ilk_yorum, sec.tiktok_ilk_yorum_metne)
+    if yorum_uyarisi:
+        uyarilar.append(yorum_uyarisi)
+    ek = {"first_comment": yorum_notu} if yorum_notu else {}
+    return paylas("tiktok", profil, video_path, metin, {"tiktok": tiktok_metadata(baslik, sec)}, sec,
+                  kapak_dosya=sec.tiktok_kapak_dosya, sabit_ofset=sec.tiktok_kapak_ms, uyarilar=uyarilar, ek=ek)
+
+
+def mutabakat(profil: dict, post_id: str, platform: str = "tiktok") -> tuple[str, str, dict | None]:
     from . import profiller
 
-    anahtar, _ = profiller.buffer_anahtar(profil)
+    anahtar, _ = profiller.buffer_anahtar(profil, "instagram" if platform == "instagram" else "tiktok")
     if not anahtar:
         return "pending", "Buffer anahtari yok", None
     try:
@@ -289,7 +463,7 @@ def mutabakat(profil: dict, post_id: str) -> tuple[str, str, dict | None]:
         return "pending", f"Buffer gonderisi okunamadi: {hata}", None
     durum = str(post.get("status") or "")
     if durum == "sent":
-        return "success", "Buffer gonderisi sent", _gonderildi_govdesi(post, {"reconciled": True})
+        return "success", "Buffer gonderisi sent", _gonderildi_govdesi(post, {"reconciled": True}, platform=platform)
     if durum == "error":
         return "failure", ortak.maskele(str((post.get("error") or {}).get("message") or "error")), post
     return "pending", f"Buffer gonderisi {durum or 'belirsiz'}", post

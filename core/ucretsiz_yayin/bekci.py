@@ -9,7 +9,11 @@ Her tur:
 2. Instagram anahtarlari: son yenilemeden 7 gun gectiyse yenile; `--github` ile yenilenen
    anahtari GitHub secret'ina da yaz (anahtar_yenile.py).
 3. Oto mesaj (oto_mesaj.py): kayitli gonderilerde anahtar kelimeli yorumlara ozel cevap.
-4. Bitmis eski isleri temizle; `yerel_kuyruk/bekci_durum.json`'a tur ozeti yaz.
+4. Buffer takibi (buffer_takip.py, faz 3): Buffer'a ileri saatli kurulan TikTok/IG gonderilerinin
+   video adresi sagligi (olurse yeniden barindir + editPost) ve Buffer'in gonderdigi IG Reels'e
+   ilk yorum.
+5. YouTube oto cevap (yt_oto_cevap.py, faz 3): anahtar kelimeli yoruma acik cevap.
+6. Bitmis eski isleri temizle; `yerel_kuyruk/bekci_durum.json`'a tur ozeti yaz.
 
 Ayni anda tek bekci kosar (bekci.lock). Anahtarlar master.env'den YALNIZ izinli adlarla
 okunur, degerleri hicbir yere yazilmaz.
@@ -307,9 +311,24 @@ def tur(*, github: bool = False, kuru: bool = False, bekle: bool = True, oto_mes
                 ozet["oto_mesaj"] = om.tur(kuru=kuru)
             except Exception as hata:  # noqa: BLE001
                 ozet["oto_mesaj_hatasi"] = ortak.maskele(f"{type(hata).__name__}: {hata}")[:300]
+        _kilidi_tazele()
+        try:
+            from . import buffer_takip
+            ozet["buffer_takip"] = buffer_takip.tur(kuru=kuru, alarm=_alarm)
+        except Exception as hata:  # noqa: BLE001
+            ozet["buffer_takip_hatasi"] = ortak.maskele(f"{type(hata).__name__}: {hata}")[:300]
+            _alarm(f"Buffer takibi kosamadi: {ozet['buffer_takip_hatasi']}")
+        if oto_mesaj:
+            _kilidi_tazele()
+            try:
+                from . import yt_oto_cevap
+                ozet["yt_oto_cevap"] = yt_oto_cevap.tur(kuru=kuru)
+            except Exception as hata:  # noqa: BLE001
+                ozet["yt_oto_cevap_hatasi"] = ortak.maskele(f"{type(hata).__name__}: {hata}")[:300]
         if not kuru:
             try:
-                ozet["temizlenen"] = kuyruk.temizle()
+                from . import buffer_takip
+                ozet["temizlenen"] = kuyruk.temizle() + buffer_takip.temizle()
             except Exception as hata:  # noqa: BLE001
                 ozet["temizlik_hatasi"] = ortak.maskele(f"{type(hata).__name__}")
     finally:

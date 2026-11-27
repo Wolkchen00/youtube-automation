@@ -6,9 +6,19 @@ Baska depo bu paketi IMPORT ETMEZ; bu komutu alt surec olarak calistirir ve sonu
 Platform davranisi (`--zaman` ileri bir an ise):
 - youtube : hemen yuklenir, private + publishAt (YouTube saatinde acar). Ilk yorum zamanli
             videoya yazilamaz: yerel kuyruga girer, bekci video herkese acilinca yazar.
-- tiktok  : Buffer'a customScheduled (Buffer saatinde paylasir; video adresi o ana kadar yasar).
-- instagram: sunucu zamanlamasi YOK. Video kuyruk klasorune kopyalanir, bekci saatinde paylasir.
-             Bu PC o saatte acik olmali (gec kalirsa `--ig-gecikme-saat` sonra paylasmaz).
+- tiktok  : Buffer'a customScheduled (Buffer saatinde paylasir; video adresi o ana kadar yasar,
+            bekci adresi gunde bir denetler ve gerekirse yeniler: buffer_takip.py).
+- instagram: profilde Buffer IG kanali (`buffer_instagram`) bagliysa Buffer'a customScheduled
+             (PC kapali olabilir; ilk yorumu bekci gonderi gidince yazar). Kanal yoksa, bagli
+             degilse ya da Buffer kurmazsa (sira dolu, adres yok): eskisi gibi video kuyruk
+             klasorune kopyalanir, bekci saatinde paylasir; bu PC o saatte acik olmali (gec
+             kalirsa `--ig-gecikme-saat` sonra paylasmaz). `--ig-buffer-yok` hep kuyruk.
+
+Kapak: `--tiktok-kapak-dosya` ve Buffer'a giden IG'de `--ig-kapak-dosya` gorseli videonun
+sonuna 0.3 sn eklenir, kapak karesi o an olur (kapak_karesi.py); `--kare-kapak-yok` kapatir.
+TikTok ilk yorumu (API'de yorum yok) aciklamanin sonuna eklenir; `--tiktok-ilk-yorum-ekleme` kapatir.
+Oto cevap (`--oto-mesaj-json`): `instagram` bolumu IG ozel mesaji (oto_mesaj.py), `youtube.cevaplar`
+YouTube acik cevabi (yt_oto_cevap.py) kurar.
 
 Idempotens (`--kimlik`, yoksa profil + video ozeti + zaman): her platformun sonucu
 `yayin_defteri.json`'a yazilir. Ayni kimlikle tekrar calistirmak biten platformu ATLAR.
@@ -70,16 +80,19 @@ def _json_arg(deger: str | None) -> dict:
 
 
 def _oto_mesaj_ayari(veri: dict) -> dict:
-    """Kisisel_Instagram yayin.json `dm` bolumu ({anahtar, instagram: {mesaj, dugmeler}}) ya da duz
-    {anahtar, mesaj, dugmeler, gun} kabul edilir."""
+    """Kisisel_Instagram yayin.json `dm` bolumu ({anahtar, instagram: {mesaj, dugmeler},
+    youtube: {cevaplar}}) ya da duz {anahtar, mesaj, dugmeler, gun} kabul edilir.
+    `tiktok` bolumu yok sayilir (TikTok'ta yorum API'si yok)."""
     if not veri:
         return {}
     ig = veri.get("instagram") if isinstance(veri.get("instagram"), dict) else {}
+    yt = veri.get("youtube") if isinstance(veri.get("youtube"), dict) else {}
     sonuc = {"anahtar": list(veri.get("anahtar") or []), "mesaj": ig.get("mesaj") or veri.get("mesaj"),
              "dugmeler": ig.get("dugmeler") or veri.get("dugmeler") or [], "gun": veri.get("gun"),
-             "sablon": bool(veri.get("sablon"))}
-    if not sonuc["anahtar"] or not sonuc["mesaj"]:
-        raise ValueError("oto mesaj ayarinda anahtar ve mesaj gerekli")
+             "sablon": bool(veri.get("sablon")),
+             "yt_cevaplar": [str(c) for c in (yt.get("cevaplar") or []) if str(c).strip()]}
+    if not sonuc["anahtar"] or not (sonuc["mesaj"] or sonuc["yt_cevaplar"]):
+        raise ValueError("oto mesaj ayarinda anahtar ve (instagram mesaji ya da youtube cevaplari) gerekli")
     return sonuc
 
 
@@ -90,9 +103,18 @@ def _secenekler(a) -> dict:
     for alan, deger in (("kapak", a.kapak), ("oynatma_listesi", a.oynatma_listesi),
                         ("kategori", a.kategori), ("dil", a.dil), ("ig_deneme", a.ig_deneme),
                         ("ig_kapak_ms", a.ig_kapak_ms), ("tiktok_kapak_ms", a.tiktok_kapak_ms),
-                        ("ig_kapak_dosya", a.ig_kapak_dosya)):
+                        ("ig_kapak_dosya", a.ig_kapak_dosya), ("tiktok_kapak_dosya", a.tiktok_kapak_dosya)):
         if deger not in (None, ""):
             sec[alan] = deger
+    for alan in ("ig_kapak_dosya", "tiktok_kapak_dosya"):
+        if sec.get(alan):
+            sec[alan] = str(Path(sec[alan]).resolve())
+    if a.kare_kapak_yok:
+        sec["kare_kapak"] = False
+    if a.tiktok_ilk_yorum_ekleme:
+        sec["tiktok_ilk_yorum_metne"] = False
+    if a.ig_buffer_yok:
+        sec["ig_buffer"] = False
     if a.yapay_zeka is not None:
         sec["yapay_zeka"] = a.yapay_zeka == "evet"
     if a.cocuklara_yonelik:
@@ -110,17 +132,28 @@ def _secenekler(a) -> dict:
 def _ozet(sonuc: dict | None, platform: str) -> dict:
     giris = ((sonuc or {}).get("results") or {}).get(platform) or {}
     return {k: giris.get(k) for k in ("post_id", "url", "publish_at", "due_at", "first_comment",
-                                      "first_comment_id", "media_id", "buffer_post_id") if giris.get(k)}
+                                      "first_comment_id", "media_id", "buffer_post_id", "cover",
+                                      "hosting", "takip") if giris.get(k)}
 
 
 def _platform_yayinla(a, platform: str, profil: dict, video: Path, sec: dict, metinler: dict,
                       kimlik: str) -> dict:
-    from .. import uploader
-    from . import upload_to_platform
-
     zaman = ortak.zaman_coz(sec.get("zaman"))
     simdi = ortak.simdi()
+    ig_uyari = None
     if platform == "instagram" and zaman is not None and zaman - simdi > IG_ZAMAN_TOLERANSI:
+        if profiller.buffer_kanal_adi(profil, "instagram") and sec.get("ig_buffer") is not False:
+            from . import buffer_instagram
+            kanal, neden = buffer_instagram.kanal_durumu(profil)
+            if kanal is not None:
+                ozet = _gonder(a, platform, profil, video, sec, metinler)
+                if ozet["durum"] != "hata":
+                    return ozet
+                ig_uyari = ("Buffer Instagram zamanlamasi olmadi (ayrinti logda); yerel kuyruga alindi, "
+                            "PC saatinde acik olmali")
+            else:
+                ig_uyari = f"Buffer Instagram kanali hazir degil ({neden}); yerel kuyruga alindi, PC saatinde acik olmali"
+            logger.warning(f"⚠️ INSTAGRAM {ig_uyari}")
         ig_sec = {k: v for k, v in sec.items() if k not in ("zaman",)}
         if ig_sec.get("ig_kapak_dosya"):
             ig_sec["ig_kapak_dosya"] = str(Path(ig_sec["ig_kapak_dosya"]).resolve())
@@ -128,11 +161,22 @@ def _platform_yayinla(a, platform: str, profil: dict, video: Path, sec: dict, me
             f"{kimlik}:instagram", profil["profil"], video, metinler["baslik"], metinler["ig_caption"], zaman,
             ilk_yorum=metinler["ilk_yorum"], secenekler=ig_sec,
             gecikme_tavani=timedelta(hours=a.ig_gecikme_saat))
-        if metinler.get("oto_mesaj") and yeni:
+        if metinler.get("oto_mesaj") and metinler["oto_mesaj"].get("mesaj") and yeni:
             kuyruk.guncelle(kayit["id"], veri={**kayit["veri"], "oto_mesaj": metinler["oto_mesaj"]})
-        return {"durum": "kuyrukta", "kuyruk_id": kayit["id"], "zaman": kayit["zaman"],
-                "en_gec": kayit.get("en_gec"), "yeni": yeni}
+        sonuc = {"durum": "kuyrukta", "kuyruk_id": kayit["id"], "zaman": kayit["zaman"],
+                 "en_gec": kayit.get("en_gec"), "yeni": yeni}
+        if ig_uyari:
+            sonuc["uyarilar"] = [ig_uyari]
+        return sonuc
+    return _gonder(a, platform, profil, video, sec, metinler, kimlik)
 
+
+def _gonder(a, platform: str, profil: dict, video: Path, sec: dict, metinler: dict, kimlik: str = "") -> dict:
+    """upload_to_platform ile tek platform; ozet sozlugu (durum, kimlikler, uyarilar)."""
+    from .. import uploader
+    from . import upload_to_platform
+
+    simdi = ortak.simdi()
     uploader._LAST_UPLOAD_FAILURES.pop(platform, None)
     caption = metinler["ig_caption"] if platform == "instagram" else metinler["caption"]
     sonuc = upload_to_platform(
@@ -156,7 +200,21 @@ def _platform_yayinla(a, platform: str, profil: dict, video: Path, sec: dict, me
                                         uploader.clean_first_comment(metinler["ilk_yorum"]), yayin_ani,
                                         kanal_id=giris.get("channel_id"))
         ozet["first_comment"] = f"kuyrukta ({kayit['id']})"
-    if platform == "instagram" and metinler.get("oto_mesaj") and ozet.get("post_id"):
+    dm = metinler.get("oto_mesaj") or {}
+    if platform == "youtube" and dm.get("yt_cevaplar") and ozet.get("post_id"):
+        from . import yt_oto_cevap
+        giris = (sonuc.get("results") or {}).get("youtube") or {}
+        try:
+            takipci = yt_oto_cevap.ekle(profil["profil"], ozet["post_id"], dm.get("anahtar"), dm["yt_cevaplar"],
+                                        gun=int(dm.get("gun") or yt_oto_cevap.VARSAYILAN_GUN),
+                                        baslangic=giris.get("publish_at"))
+            ozet["oto_cevap"] = takipci["id"]
+        except (ortak.YayinHatasi, ValueError) as hata:
+            ozet["oto_cevap"] = f"kurulamadi: {ortak.maskele(hata)}"
+    if platform == "instagram" and dm.get("mesaj") and str(ozet.get("post_id") or "").startswith("buffer:"):
+        ozet["oto_mesaj"] = ("kurulmadi: gonderi Buffer'da zamanli, Instagram kimligi yok; gonderi gidince "
+                             "`oto-mesaj ekle --medya <link>`")
+    elif platform == "instagram" and dm.get("mesaj") and ozet.get("post_id"):
         from . import oto_mesaj
         dm = metinler["oto_mesaj"]
         try:
@@ -169,15 +227,28 @@ def _platform_yayinla(a, platform: str, profil: dict, video: Path, sec: dict, me
     return ozet
 
 
-def _kuru_plan(platform: str, zaman, ilk_yorum: str) -> str:
+def _kuru_plan(platform: str, zaman, ilk_yorum: str, profil: dict | None = None, sec: dict | None = None) -> str:
     ileri = zaman is not None and zaman - ortak.simdi() > IG_ZAMAN_TOLERANSI
     if platform == "youtube":
         if not ileri:
             return "hemen yuklenir" + (", ilk yorum hemen" if ilk_yorum else "")
         return "simdi yuklenir, private + publishAt" + (", ilk yorum kuyruga (video acilinca)" if ilk_yorum else "")
     if platform == "tiktok":
-        return "Buffer customScheduled" if ileri else "Buffer hemen"
-    return "kuyruga girer, bekci saatinde paylasir (PC acik olmali)" if ileri else "hemen paylasilir"
+        sec = sec or {}
+        ekler = []
+        if sec.get("tiktok_kapak_dosya"):
+            ekler.append("kapak son kare" if sec.get("kare_kapak", True) else "kapak gorseli kullanilmaz")
+        if ilk_yorum:
+            ekler.append("ilk yorum aciklamanin sonunda" if sec.get("tiktok_ilk_yorum_metne", True)
+                         else "ilk yorum yazilmaz")
+        return ("Buffer customScheduled" if ileri else "Buffer hemen") + "".join(f", {e}" for e in ekler)
+    if not ileri:
+        return "hemen paylasilir"
+    kanal = profiller.buffer_kanal_adi(profil or {}, "instagram")
+    if kanal and (sec or {}).get("ig_buffer") is not False:
+        return (f"Buffer customScheduled (IG kanali {kanal}; bagli degilse yerel kuyruk)"
+                + (", ilk yorum bekcide" if ilk_yorum else ""))
+    return "kuyruga girer, bekci saatinde paylasir (PC acik olmali)"
 
 
 def calistir(a) -> dict:
@@ -220,7 +291,7 @@ def calistir(a) -> dict:
             continue
         if a.kuru:
             sonuc["platformlar"][platform] = {"durum": "kuru", "zaman": sonuc["zaman"],
-                                              "plan": _kuru_plan(platform, zaman, metinler["ilk_yorum"])}
+                                              "plan": _kuru_plan(platform, zaman, metinler["ilk_yorum"], profil, sec)}
             continue
         _defter_isaretle(kimlik, platform, {"durum": "isleniyor"})
         try:
@@ -257,7 +328,15 @@ def parser_ekle(alt) -> None:
     y.add_argument("--zaman", default="", help="saat dilimli ISO (2026-11-27T16:00:00Z); bos = hemen")
     y.add_argument("--gizlilik", default="public", choices=("public", "unlisted", "private"))
     y.add_argument("--kapak", help="YouTube kapak dosyasi (<= 2 MB)")
-    y.add_argument("--ig-kapak-dosya", help="Instagram Reels kapak dosyasi (yayin aninda barindirilir)")
+    y.add_argument("--ig-kapak-dosya", help="Instagram Reels kapak dosyasi (yayin aninda barindirilir; "
+                                             "Buffer'a giden IG'de son kare olarak eklenir)")
+    y.add_argument("--tiktok-kapak-dosya", help="TikTok kapak gorseli (videonun sonuna 0.3 sn eklenir, kapak o kare)")
+    y.add_argument("--kare-kapak-yok", action="store_true",
+                   help="kapak gorselini videonun sonuna EKLEME (TikTok ve Buffer IG varsayilan kareyle)")
+    y.add_argument("--tiktok-ilk-yorum-ekleme", action="store_true",
+                   help="ilk yorumu TikTok aciklamasinin sonuna EKLEME (TikTok'ta yorum API'si yok)")
+    y.add_argument("--ig-buffer-yok", action="store_true",
+                   help="ileri saatli IG'yi Buffer'a degil yerel kuyruga al (ornek: user_tags sart)")
     y.add_argument("--oynatma-listesi")
     y.add_argument("--kategori")
     y.add_argument("--dil")

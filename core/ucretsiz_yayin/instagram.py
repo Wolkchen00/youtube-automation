@@ -7,8 +7,9 @@ Akis: video herkese acik adrese konur -> REELS kabi acilir -> kap FINISHED olana
 yoklanir -> media_publish -> kalici link -> (istenirse) ilk yorum.
 
 Sinirlar:
-- Instagram'in sunucu tarafli zamanlamasi YOK. Ileri tarihli zaman REDDEDILIR; saatinde
-  kosan bir is gerekir.
+- Instagram'in sunucu tarafli zamanlamasi YOK. Ileri tarihli zaman: profilde Buffer IG kanali
+  (`buffer_instagram`) varsa Buffer'da zamanlanir (buffer_instagram.py); yoksa REDDEDILIR,
+  saatinde kosan bir is gerekir (yayinla komutu yerel kuyruga alir).
 - Kabin islemesi ERROR ile biterse (cogu zaman adres cekilemedi) siradaki barindirma
   servisiyle BIR kez daha denenir. Yayinlanmamis kap gonderi degildir, mukerrer riski yok.
 - media_publish'in cevabi kaybolursa gonderi olusmus olabilir: YENIDEN GONDERILMEZ,
@@ -188,16 +189,19 @@ def yayinla(video_path: Path, baslik: str, kullanici: str, social_caption: str,
             ilk_yorum: str, sec, profil: dict) -> dict | None:
     from . import profiller
 
+    zaman = ortak.zaman_coz(sec.zaman)
+    if zaman is not None and (zaman - ortak.simdi()).total_seconds() > ZAMAN_TOLERANSI_SN:
+        if profiller.buffer_kanal_adi(profil, "instagram") and sec.ig_buffer is not False:
+            from . import buffer_instagram
+            return buffer_instagram.zamanla(video_path, baslik, social_caption, ilk_yorum, sec, profil)
+        logger.error(
+            "❌ INSTAGRAM sunucu tarafli zamanlama desteklemiyor; ileri tarihli gonderi icin "
+            "saatinde kosan bir is gerekir (ya da profilde Buffer IG kanali). Gonderilmedi."
+        )
+        return None
     tok, kaynak = profiller.ig_belirtec(profil)
     if not tok:
         logger.error(f"❌ INSTAGRAM yayin anahtari yok: profil {profil['profil']}, anahtar {kaynak}")
-        return None
-    zaman = ortak.zaman_coz(sec.zaman)
-    if zaman is not None and (zaman - ortak.simdi()).total_seconds() > ZAMAN_TOLERANSI_SN:
-        logger.error(
-            "❌ INSTAGRAM sunucu tarafli zamanlama desteklemiyor; ileri tarihli gonderi icin "
-            "saatinde kosan bir is gerekir. Gonderilmedi."
-        )
         return None
 
     me = hesap(tok)
