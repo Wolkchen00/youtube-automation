@@ -18,8 +18,8 @@ Kayit: `<kuyruk klasoru>/oto_mesaj.json`. Kurulum:
   python -m core.ucretsiz_yayin oto-mesaj ekle --profil sentinalihsandaily --medya <id|link> \\
       --anahtar LINK,link --mesaj "Linkin burada" --dugme "Siteye git=https://..." [--gun 15]
 
-TikTok ve YouTube acik cevaplari (Upload-Post'ta vardi) bu surumde YOK: TikTok yorumlari
-Buffer'da okunamiyor; YouTube acik cevabi istenirse comments.insert(parentId) ile eklenebilir.
+YouTube acik cevabi (Upload-Post'ta vardi) 27 Kas'tan beri yt_oto_cevap.py'de. TikTok acik cevabi
+YOK: TikTok yorumlarini okuyan/yazan API yok (Buffer da vermiyor).
 """
 from __future__ import annotations
 
