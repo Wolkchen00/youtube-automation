@@ -40,6 +40,7 @@ from ..env import logger
 from . import ortak, profiller, tiktok_buffer
 
 DENEME_STRATEJISI = {"SS_PERFORMANCE": "automatic", "MANUAL": "manual"}
+EN_YAKIN = tiktok_buffer.ZAMAN_PAYI + timedelta(minutes=1)
 
 
 def kanal_durumu(profil: dict) -> tuple[dict | None, str]:
@@ -82,8 +83,15 @@ def metadata(sec) -> tuple[dict, list[str]]:
 
 
 def zamanla(video_path, baslik: str, social_caption: str, ilk_yorum: str, sec, profil: dict) -> dict | None:
+    from dataclasses import replace
+
     from . import instagram
 
+    en_erken = ortak.simdi() + EN_YAKIN
+    zaman = ortak.zaman_coz(sec.zaman)
+    if zaman is None or zaman < en_erken:
+        # Buffer'a giden IG her zaman ZAMANLI kalir (hemen paylasima donerse ilk yorum takibe girmez).
+        sec = replace(sec, zaman=en_erken.isoformat())
     caption = instagram.caption_kur(baslik, social_caption)
     meta, uyarilar = metadata(sec)
     ek: dict = {"trial": instagram._deneme_stratejisi(sec.ig_deneme)}

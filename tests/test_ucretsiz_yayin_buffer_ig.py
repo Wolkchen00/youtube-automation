@@ -118,6 +118,16 @@ def test_deneme_reels_ortak_hesap_ve_kullanici_etiketi_uyarisi(http, video):
     assert buffer_takip.bul("BIG1")["ilk_yorum"] == ""
 
 
+def test_cok_yakin_saatli_ig_de_zamanli_kalir_ilk_yorum_takipte(http, video):
+    _buffer(http)
+    sonuc = _paylas(video, {"zaman": _zaman(seconds=130).isoformat()})
+    girdi = _girdi(http)["json"]["variables"]["i"]
+    assert girdi["mode"] == "customScheduled"  # hemen paylasima donmedi
+    due = datetime.fromisoformat(girdi["dueAt"].replace("Z", "+00:00"))
+    assert due >= datetime.now(timezone.utc) + timedelta(minutes=2, seconds=50)
+    assert sonuc["status"] == "scheduled" and buffer_takip.bul("BIG1")["ilk_yorum"] == "Sen olsan ne yapardin?"
+
+
 def test_kanal_bagli_degilse_acik_mesaj_ve_gonderi_yok(http, video, caplog):
     _buffer(http, kanallar=[{"id": "T1", "name": "shad0wedhistory", "service": "tiktok"}])
     with caplog.at_level(logging.ERROR):
