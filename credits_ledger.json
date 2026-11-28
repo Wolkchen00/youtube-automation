@@ -2631,6 +2631,14 @@
       "reserved": 900,
       "actual": 264.0,
       "ts": "2026-11-27T21:19:33.810917+00:00"
+    },
+    {
+      "month": "2026-11",
+      "series": "one-variable",
+      "part": 118,
+      "reserved": 900,
+      "actual": 0,
+      "ts": "2026-11-28T20:04:31.910135+00:00"
     }
   ],
   "episode_spend": {

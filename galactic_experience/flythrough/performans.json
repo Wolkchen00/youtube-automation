@@ -1,6 +1,6 @@
 {
   "series": "flythrough",
-  "guncellendi": "2026-11-27T21:18:28.903538+00:00",
+  "guncellendi": "2026-11-28T20:04:15.439743+00:00",
   "medyanlar": {
     "s48": {
       "youtube": 2,
@@ -10,7 +10,7 @@
     "oturmus": {
       "youtube": 46.0,
       "instagram": 169.5,
-      "tiktok": 370.0
+      "tiktok": 371.5
     }
   },
   "parts": [
@@ -140,7 +140,7 @@
       "oranlar": {
         "youtube": 11.086957,
         "instagram": 10.702065,
-        "tiktok": 1.2
+        "tiktok": 1.195155
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -294,7 +294,7 @@
       "oranlar": {
         "youtube": 16.521739,
         "instagram": 1.014749,
-        "tiktok": 0.835135
+        "tiktok": 0.831763
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -534,7 +534,7 @@
       "oranlar": {
         "youtube": 1.369565,
         "instagram": 1.339233,
-        "tiktok": 0.705405
+        "tiktok": 0.702557
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -811,7 +811,7 @@
       "oranlar": {
         "youtube": 28.673913,
         "instagram": 1.162242,
-        "tiktok": 1.175676
+        "tiktok": 1.170929
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -1284,7 +1284,7 @@
       "oranlar": {
         "youtube": 30.108696,
         "instagram": 11.085546,
-        "tiktok": 1.037838
+        "tiktok": 1.033647
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -1713,7 +1713,7 @@
       "oranlar": {
         "youtube": 13.869565,
         "instagram": 12.076696,
-        "tiktok": 3.262162
+        "tiktok": 3.248991
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -2147,7 +2147,7 @@
       "oranlar": {
         "youtube": 1.586957,
         "instagram": 4.371681,
-        "tiktok": 1.662162
+        "tiktok": 1.655451
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -2673,7 +2673,7 @@
       "oranlar": {
         "youtube": 0.630435,
         "instagram": 0.932153,
-        "tiktok": 0.875676
+        "tiktok": 0.87214
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -3214,7 +3214,7 @@
       "oranlar": {
         "youtube": 13.5,
         "instagram": 1.238938,
-        "tiktok": 0.459459
+        "tiktok": 0.457604
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -3749,7 +3749,7 @@
       "oranlar": {
         "youtube": 0.0,
         "instagram": 1.00885,
-        "tiktok": 1.678378
+        "tiktok": 1.671602
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -3785,7 +3785,7 @@
           "shares": 0
         }
       },
-      "puan": 1.678378,
+      "puan": 1.671602,
       "etiket": "orta"
     },
     {
@@ -4314,7 +4314,7 @@
       "oranlar": {
         "youtube": 0.021739,
         "instagram": 0.330383,
-        "tiktok": 0.918919
+        "tiktok": 0.915209
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -4350,7 +4350,7 @@
           "shares": 1
         }
       },
-      "puan": 0.918919,
+      "puan": 0.915209,
       "etiket": "orta"
     },
     {
@@ -4843,7 +4843,7 @@
       "oranlar": {
         "youtube": 0.021739,
         "instagram": 0.938053,
-        "tiktok": 1.121622
+        "tiktok": 1.117093
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -4879,7 +4879,7 @@
           "shares": 0
         }
       },
-      "puan": 1.121622,
+      "puan": 1.117093,
       "etiket": "orta"
     },
     {
@@ -5342,7 +5342,7 @@
       "oranlar": {
         "youtube": 14.956522,
         "instagram": 0.831858,
-        "tiktok": 1.475676
+        "tiktok": 1.469717
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -5799,7 +5799,7 @@
       "oranlar": {
         "youtube": 0.043478,
         "instagram": 1.067847,
-        "tiktok": 1.662162
+        "tiktok": 1.655451
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -5829,7 +5829,7 @@
           "shares": 0
         }
       },
-      "puan": 1.662162,
+      "puan": 1.655451,
       "etiket": "orta"
     },
     {
@@ -6282,7 +6282,7 @@
       "oranlar": {
         "youtube": 0.0,
         "instagram": 0.99115,
-        "tiktok": 0.954054
+        "tiktok": 0.950202
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -6743,7 +6743,7 @@
       "oranlar": {
         "youtube": 0.043478,
         "instagram": 0.879056,
-        "tiktok": 1.110811
+        "tiktok": 1.106326
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -6775,7 +6775,7 @@
           "shares": 0
         }
       },
-      "puan": 1.110811,
+      "puan": 1.106326,
       "etiket": "orta"
     },
     {
@@ -7242,7 +7242,7 @@
       "oranlar": {
         "youtube": 0.086957,
         "instagram": 0.79056,
-        "tiktok": 0.886486
+        "tiktok": 0.882907
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -7274,7 +7274,7 @@
           "shares": 0
         }
       },
-      "puan": 0.886486,
+      "puan": 0.882907,
       "etiket": "orta"
     },
     {
@@ -7719,7 +7719,7 @@
       "oranlar": {
         "youtube": 0.0,
         "instagram": 0.235988,
-        "tiktok": 0.862162
+        "tiktok": 0.858681
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -7751,7 +7751,7 @@
           "shares": 0
         }
       },
-      "puan": 0.862162,
+      "puan": 0.858681,
       "etiket": "orta"
     },
     {
@@ -8203,7 +8203,7 @@
       "oranlar": {
         "youtube": 19.326087,
         "instagram": 0.890855,
-        "tiktok": 0.940541
+        "tiktok": 0.936743
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -8446,6 +8446,39 @@
             "comments": 0,
             "shares": 0
           }
+        },
+        {
+          "ts": "2026-11-28T20:04:15.439743+00:00",
+          "yas_saat": 168.531,
+          "youtube": {
+            "views": 5,
+            "likes": 0,
+            "comments": 1,
+            "favorites": 0
+          },
+          "instagram": {
+            "likes": 5,
+            "comments": 1,
+            "views": 130,
+            "impressions": 130,
+            "reach": 117,
+            "saves": 0,
+            "shares": 0,
+            "likes_insight": 5,
+            "comments_insight": 1,
+            "total_interactions": 6,
+            "ig_reels_avg_watch_time": 4138,
+            "ig_reels_video_view_total_time": 463543,
+            "reels_skip_rate": 70.5,
+            "avg_watch_seconds": 4.138,
+            "watch_time_seconds": 463.543
+          },
+          "tiktok": {
+            "views": 359,
+            "likes": 7,
+            "comments": 0,
+            "shares": 0
+          }
         }
       ],
       "donduruldu": false,
@@ -8553,8 +8586,8 @@
         },
         "s7g": {
           "youtube": {
-            "ts": "2026-11-27T21:18:28.903538+00:00",
-            "yas_saat": 145.768,
+            "ts": "2026-11-28T20:04:15.439743+00:00",
+            "yas_saat": 168.531,
             "youtube": {
               "views": 5,
               "likes": 0,
@@ -8564,30 +8597,30 @@
             "instagram": {
               "likes": 5,
               "comments": 1,
-              "views": 127,
-              "impressions": 127,
-              "reach": 114,
+              "views": 130,
+              "impressions": 130,
+              "reach": 117,
               "saves": 0,
               "shares": 0,
               "likes_insight": 5,
               "comments_insight": 1,
               "total_interactions": 6,
-              "ig_reels_avg_watch_time": 3994,
-              "ig_reels_video_view_total_time": 435348,
-              "reels_skip_rate": 71.6,
-              "avg_watch_seconds": 3.994,
-              "watch_time_seconds": 435.348
+              "ig_reels_avg_watch_time": 4138,
+              "ig_reels_video_view_total_time": 463543,
+              "reels_skip_rate": 70.5,
+              "avg_watch_seconds": 4.138,
+              "watch_time_seconds": 463.543
             },
             "tiktok": {
-              "views": 356,
+              "views": 359,
               "likes": 7,
               "comments": 0,
               "shares": 0
             }
           },
           "instagram": {
-            "ts": "2026-11-27T21:18:28.903538+00:00",
-            "yas_saat": 145.768,
+            "ts": "2026-11-28T20:04:15.439743+00:00",
+            "yas_saat": 168.531,
             "youtube": {
               "views": 5,
               "likes": 0,
@@ -8597,30 +8630,30 @@
             "instagram": {
               "likes": 5,
               "comments": 1,
-              "views": 127,
-              "impressions": 127,
-              "reach": 114,
+              "views": 130,
+              "impressions": 130,
+              "reach": 117,
               "saves": 0,
               "shares": 0,
               "likes_insight": 5,
               "comments_insight": 1,
               "total_interactions": 6,
-              "ig_reels_avg_watch_time": 3994,
-              "ig_reels_video_view_total_time": 435348,
-              "reels_skip_rate": 71.6,
-              "avg_watch_seconds": 3.994,
-              "watch_time_seconds": 435.348
+              "ig_reels_avg_watch_time": 4138,
+              "ig_reels_video_view_total_time": 463543,
+              "reels_skip_rate": 70.5,
+              "avg_watch_seconds": 4.138,
+              "watch_time_seconds": 463.543
             },
             "tiktok": {
-              "views": 356,
+              "views": 359,
               "likes": 7,
               "comments": 0,
               "shares": 0
             }
           },
           "tiktok": {
-            "ts": "2026-11-27T21:18:28.903538+00:00",
-            "yas_saat": 145.768,
+            "ts": "2026-11-28T20:04:15.439743+00:00",
+            "yas_saat": 168.531,
             "youtube": {
               "views": 5,
               "likes": 0,
@@ -8630,22 +8663,22 @@
             "instagram": {
               "likes": 5,
               "comments": 1,
-              "views": 127,
-              "impressions": 127,
-              "reach": 114,
+              "views": 130,
+              "impressions": 130,
+              "reach": 117,
               "saves": 0,
               "shares": 0,
               "likes_insight": 5,
               "comments_insight": 1,
               "total_interactions": 6,
-              "ig_reels_avg_watch_time": 3994,
-              "ig_reels_video_view_total_time": 435348,
-              "reels_skip_rate": 71.6,
-              "avg_watch_seconds": 3.994,
-              "watch_time_seconds": 435.348
+              "ig_reels_avg_watch_time": 4138,
+              "ig_reels_video_view_total_time": 463543,
+              "reels_skip_rate": 70.5,
+              "avg_watch_seconds": 4.138,
+              "watch_time_seconds": 463.543
             },
             "tiktok": {
-              "views": 356,
+              "views": 359,
               "likes": 7,
               "comments": 0,
               "shares": 0
@@ -8656,8 +8689,8 @@
       "yargi_anligi": "oturmus",
       "oranlar": {
         "youtube": 0.108696,
-        "instagram": 0.749263,
-        "tiktok": 0.962162
+        "instagram": 0.766962,
+        "tiktok": 0.966353
       },
       "puanlanan_metrikler": {
         "youtube": {
@@ -8669,28 +8702,28 @@
         "instagram": {
           "likes": 5,
           "comments": 1,
-          "views": 127,
-          "impressions": 127,
-          "reach": 114,
+          "views": 130,
+          "impressions": 130,
+          "reach": 117,
           "saves": 0,
           "shares": 0,
           "likes_insight": 5,
           "comments_insight": 1,
           "total_interactions": 6,
-          "ig_reels_avg_watch_time": 3994,
-          "ig_reels_video_view_total_time": 435348,
-          "reels_skip_rate": 71.6,
-          "avg_watch_seconds": 3.994,
-          "watch_time_seconds": 435.348
+          "ig_reels_avg_watch_time": 4138,
+          "ig_reels_video_view_total_time": 463543,
+          "reels_skip_rate": 70.5,
+          "avg_watch_seconds": 4.138,
+          "watch_time_seconds": 463.543
         },
         "tiktok": {
-          "views": 356,
+          "views": 359,
           "likes": 7,
           "comments": 0,
           "shares": 0
         }
       },
-      "puan": 0.962162,
+      "puan": 0.966353,
       "etiket": "orta"
     },
     {
@@ -8767,6 +8800,39 @@
           },
           "tiktok": {
             "views": 283,
+            "likes": 9,
+            "comments": 0,
+            "shares": 1
+          }
+        },
+        {
+          "ts": "2026-11-28T20:04:15.439743+00:00",
+          "yas_saat": 70.154,
+          "youtube": {
+            "views": 0,
+            "likes": 0,
+            "comments": 1,
+            "favorites": 0
+          },
+          "instagram": {
+            "likes": 3,
+            "comments": 1,
+            "views": 143,
+            "impressions": 143,
+            "reach": 116,
+            "saves": 0,
+            "shares": 0,
+            "likes_insight": 3,
+            "comments_insight": 1,
+            "total_interactions": 4,
+            "ig_reels_avg_watch_time": 5830,
+            "ig_reels_video_view_total_time": 658793,
+            "reels_skip_rate": 60.2,
+            "avg_watch_seconds": 5.83,
+            "watch_time_seconds": 658.793
+          },
+          "tiktok": {
+            "views": 298,
             "likes": 9,
             "comments": 0,
             "shares": 1
@@ -8919,7 +8985,65 @@
       },
       "puan": 0.956081,
       "etiket": "orta"
+    },
+    {
+      "part": 23,
+      "post_ids": {
+        "youtube": "hOtCoEY1lQg",
+        "instagram": "18121632674012721",
+        "tiktok": "7712968760117742878"
+      },
+      "request_ids": {
+        "youtube": "8d2119219409444597c1694e33077264",
+        "instagram": "2a8495ae59b5481ea36c5175b71a0f5c",
+        "tiktok": "6445cfe707ee43089172210cc426f442"
+      },
+      "olcumler": [
+        {
+          "ts": "2026-11-28T20:04:15.439743+00:00",
+          "yas_saat": 22.418,
+          "youtube": {
+            "views": 0,
+            "likes": 0,
+            "comments": 1,
+            "favorites": 0
+          },
+          "instagram": {
+            "likes": 25,
+            "comments": 1,
+            "views": 1578,
+            "impressions": 1578,
+            "reach": 1094,
+            "saves": 1,
+            "shares": 0,
+            "likes_insight": 25,
+            "comments_insight": 1,
+            "total_interactions": 27,
+            "ig_reels_avg_watch_time": 9101,
+            "ig_reels_video_view_total_time": 9983878,
+            "reels_skip_rate": 45.8,
+            "avg_watch_seconds": 9.101,
+            "watch_time_seconds": 9983.878
+          },
+          "tiktok": {
+            "views": 283,
+            "likes": 6,
+            "comments": 0,
+            "shares": 0
+          }
+        }
+      ],
+      "donduruldu": false,
+      "gec_bos_deneme": 0,
+      "yayin_zamani": "2026-11-27T21:39:10.346658+00:00",
+      "subtitle": "Through the Debris of Vesta",
+      "anlik": {},
+      "yargi_anligi": null,
+      "oranlar": {},
+      "puanlanan_metrikler": {},
+      "puan": null,
+      "etiket": "olculmemis"
     }
   ],
-  "api_cagrilari": 6
+  "api_cagrilari": 12
 }
