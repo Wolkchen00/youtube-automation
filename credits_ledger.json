@@ -2591,6 +2591,54 @@
       "reserved": 700,
       "actual": null,
       "ts": "2026-11-24T21:30:04.350934+00:00"
+    },
+    {
+      "month": "2026-11",
+      "series": "dark-fact-a",
+      "part": 19,
+      "reserved": 700,
+      "actual": 206.0,
+      "ts": "2026-11-25T20:41:01.840613+00:00"
+    },
+    {
+      "month": "2026-11",
+      "series": "flythrough",
+      "part": 22,
+      "reserved": 900,
+      "actual": 372.0,
+      "ts": "2026-11-25T21:45:21.940803+00:00"
+    },
+    {
+      "month": "2026-11",
+      "series": "dark-fact-b",
+      "part": 15,
+      "reserved": 700,
+      "actual": 332.0,
+      "ts": "2026-11-26T20:34:07.573661+00:00"
+    },
+    {
+      "month": "2026-11",
+      "series": "one-variable",
+      "part": 117,
+      "reserved": 900,
+      "actual": 105.0,
+      "ts": "2026-11-26T21:59:31.419768+00:00"
+    },
+    {
+      "month": "2026-11",
+      "series": "flythrough",
+      "part": 23,
+      "reserved": 900,
+      "actual": 264.0,
+      "ts": "2026-11-27T21:19:33.810917+00:00"
+    },
+    {
+      "month": "2026-11",
+      "series": "one-variable",
+      "part": 118,
+      "reserved": 900,
+      "actual": 0,
+      "ts": "2026-11-28T20:04:31.910135+00:00"
     }
   ],
   "episode_spend": {
