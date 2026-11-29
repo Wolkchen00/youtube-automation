@@ -1,0 +1,224 @@
+{
+  "generated_at": "2026-11-29T16:49:55.287353+00:00",
+  "snapshot_date": "2026-11-29",
+  "period": "2026-11-23 to 2026-11-29",
+  "channels": {
+    "shadowedhistory": {
+      "stats": {
+        "subs": 137,
+        "total_views": 124301,
+        "total_videos": 319
+      },
+      "videos_last_7_days": [
+        {
+          "video_id": "YVpAyvQb6PU",
+          "title": "Tenochtitlan Was Larger Than Any City In Spain",
+          "published": "2026-11-26T21:49:22Z",
+          "views": 75,
+          "views_48h": 63,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "942NA6EG4Go",
+          "title": "Roman Concrete Can Heal Its Own Cracks",
+          "published": "2026-11-25T20:47:49Z",
+          "views": 428,
+          "views_48h": 360,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "osaEcREaN4I",
+          "title": "The Oldest Message In A Bottle Spent Over 130 Years At Sea",
+          "published": "2026-11-22T19:00:57Z",
+          "views": 89,
+          "views_48h": 82,
+          "views_48h_reason": null
+        }
+      ],
+      "views_30d_median": 46.0
+    },
+    "sentinal_ihsan": {
+      "stats": {
+        "subs": 158,
+        "total_views": 3,
+        "total_videos": 1
+      },
+      "videos_last_7_days": [],
+      "views_30d_median": 3
+    },
+    "galactic_experiment": {
+      "stats": {
+        "subs": 153,
+        "total_views": 80125,
+        "total_videos": 254
+      },
+      "videos_last_7_days": [
+        {
+          "video_id": "hOtCoEY1lQg",
+          "title": "Through the Debris of Vesta",
+          "published": "2026-11-27T21:36:38Z",
+          "views": 2,
+          "views_48h": 2,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "Zwr5sHGkTMA",
+          "title": "A Storm Tower Rising Past the Stratosphere",
+          "published": "2026-11-26T22:11:59Z",
+          "views": 0,
+          "views_48h": 0,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "zNFKDtZm03E",
+          "title": "Through the Carina Nebula",
+          "published": "2026-11-25T21:52:52Z",
+          "views": 0,
+          "views_48h": 0,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "tvZp-JTGUnE",
+          "title": "A Lightning Storm Across the Entire Amazon Basin",
+          "published": "2026-11-24T01:10:40Z",
+          "views": 1,
+          "views_48h": 2,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "dwYGZqPZXec",
+          "title": "A Flood Surge Up the Entire Amazon Basin",
+          "published": "2026-11-22T19:55:48Z",
+          "views": 2,
+          "views_48h": 1,
+          "views_48h_reason": null
+        }
+      ],
+      "views_30d_median": 2.0
+    },
+    "aimagine": {
+      "stats": {
+        "subs": 113,
+        "total_views": 164850,
+        "total_videos": 333
+      },
+      "videos_last_7_days": [
+        {
+          "video_id": "C6dsYazhZQk",
+          "title": "Colosseum drop into an ice storm #shorts",
+          "published": "2026-11-27T20:04:17Z",
+          "views": 0,
+          "views_48h": 0,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "VFFn9xBmeg4",
+          "title": "Statue of Liberty storm drop #shorts",
+          "published": "2026-11-26T20:17:51Z",
+          "views": 2,
+          "views_48h": 2,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "dvfiinFFWKw",
+          "title": "Pyramids, no floor, sand wall #shorts",
+          "published": "2026-11-25T20:35:25Z",
+          "views": 0,
+          "views_48h": 0,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "zINA-Po5JKE",
+          "title": "Petra stars, then the flood #shorts",
+          "published": "2026-11-24T21:17:14Z",
+          "views": 0,
+          "views_48h": 0,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "I6DnL-9329g",
+          "title": "Stonehenge slide into fireballs #shorts",
+          "published": "2026-11-23T22:44:09Z",
+          "views": 0,
+          "views_48h": 0,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "33nUtjz-Hxk",
+          "title": "Shibuya Crossing, no floor #shorts",
+          "published": "2026-11-22T18:33:58Z",
+          "views": 2,
+          "views_48h": 2,
+          "views_48h_reason": null
+        }
+      ],
+      "views_30d_median": 1.0
+    },
+    "the_unfinished": {
+      "stats": {
+        "subs": 491,
+        "total_views": 314335,
+        "total_videos": 81
+      },
+      "videos_last_7_days": [
+        {
+          "video_id": "yNSF_6M9MU0",
+          "title": "Kocasının metresi yurt dışına kaçarken pasaport kuyruğunda yakalandı. 🔥 | Bir Kez Olsun 95",
+          "published": "2026-11-29T16:00:33Z",
+          "views": 0,
+          "views_48h": null,
+          "views_48h_reason": "warmup"
+        },
+        {
+          "video_id": "6214t0QNRQ8",
+          "title": "Annesi gece valizini alıp gitti, babasını polis götürdü. 🥹 | Bir Kez Olsun 94",
+          "published": "2026-11-28T16:00:49Z",
+          "views": 2670,
+          "views_48h": null,
+          "views_48h_reason": "warmup"
+        },
+        {
+          "video_id": "QfABA54KRts",
+          "title": "Eski kocası torununu görmeye geldi. Cevabı herkesi şaşırttı. 🥹 | Bir Kez Olsun 93",
+          "published": "2026-11-27T16:00:46Z",
+          "views": 2042,
+          "views_48h": 2042,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "RI-Yi5qVWs4",
+          "title": "Üç günlük bebeğini eve götüren baba otomatik kapıya yavaş açıl dedi. 😂 | Bir Kez Olsun 92",
+          "published": "2026-11-26T16:02:32Z",
+          "views": 2376,
+          "views_48h": 2043,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "V0eBwR1D5fc",
+          "title": "Kocası heyecandan karısının soyadını unuttu. Sonra baba oldu. 🥹 | Bir Kez Olsun 91",
+          "published": "2026-11-25T16:00:37Z",
+          "views": 2501,
+          "views_48h": 2358,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "dEslaqOgX4Q",
+          "title": "Kayınvalide şirketi durdurdu: Herkes işi bıraksın, torunum geliyor! 😂 | Bir Kez Olsun 90",
+          "published": "2026-11-24T16:00:55Z",
+          "views": 1366,
+          "views_48h": 1238,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "q-UAxN011-Y",
+          "title": "Metres şirketi gizlice ele geçirecekti. Karısı toplantıyı bastı. 🔥 | Bir Kez Olsun 89",
+          "published": "2026-11-23T16:00:39Z",
+          "views": 1407,
+          "views_48h": 1212,
+          "views_48h_reason": null
+        }
+      ],
+      "views_30d_median": 2438.5
+    }
+  }
+}
