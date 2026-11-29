@@ -11,3 +11,4 @@
 {"ts": "2026-10-28T19:03:23.672150+00:00", "part": 12, "durum": "qc_retry", "kod": "UNKNOWN", "neden": "", "coherence": null}
 {"ts": "2026-11-05T20:43:32.847394+00:00", "part": 15, "durum": "qc_retry", "kod": "QUOTA", "neden": "quota", "coherence": null}
 {"ts": "2026-11-17T21:46:49.544896+00:00", "part": 20, "durum": "qc_retry", "kod": "QUOTA", "neden": "quota", "coherence": null}
+{"ts": "2026-11-29T20:32:40.292835+00:00", "part": 24, "durum": "qc_retry", "kod": "TRANSIENT_INFRA", "neden": "video motoru cekim 1 icin klip teslim etmedi (saglayici tarafinda gecici ariza)", "coherence": null}
