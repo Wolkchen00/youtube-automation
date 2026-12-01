@@ -1,6 +1,6 @@
 {
   "series": "flythrough",
-  "guncellendi": "2026-11-29T20:32:13.322922+00:00",
+  "guncellendi": "2026-12-01T02:05:51.867453+00:00",
   "medyanlar": {
     "s48": {
       "youtube": 2.0,
@@ -8871,6 +8871,40 @@
             "watch_time_seconds": 37.83,
             "avg_watch_seconds": 6.07
           }
+        },
+        {
+          "ts": "2026-12-01T02:05:51.867453+00:00",
+          "yas_saat": 124.181,
+          "tiktok": {
+            "likes": 12,
+            "comments": 0,
+            "engagement_rate": 3.2,
+            "views": 406,
+            "shares": 1,
+            "reach": 302,
+            "watch_time_seconds": 46.32,
+            "avg_watch_seconds": 6.29
+          },
+          "youtube": {
+            "views": 0,
+            "likes": 0,
+            "comments": 1,
+            "favorites": 0
+          },
+          "instagram": {
+            "views": 145,
+            "reach": 118,
+            "likes": 3,
+            "comments": 1,
+            "shares": 0,
+            "saves": 0,
+            "total_interactions": 4,
+            "ig_reels_avg_watch_time": 5945,
+            "ig_reels_video_view_total_time": 677754,
+            "impressions": 145,
+            "avg_watch_seconds": 5.945,
+            "watch_time_seconds": 677.754
+          }
         }
       ],
       "donduruldu": false,
@@ -9098,6 +9132,40 @@
             "reach": 178,
             "watch_time_seconds": 24.52,
             "avg_watch_seconds": 4.63
+          }
+        },
+        {
+          "ts": "2026-12-01T02:05:51.867453+00:00",
+          "yas_saat": 76.445,
+          "tiktok": {
+            "likes": 7,
+            "comments": 0,
+            "engagement_rate": 2.22,
+            "views": 315,
+            "shares": 0,
+            "reach": 290,
+            "watch_time_seconds": 26,
+            "avg_watch_seconds": 4.65
+          },
+          "youtube": {
+            "views": 2,
+            "likes": 0,
+            "comments": 1,
+            "favorites": 0
+          },
+          "instagram": {
+            "views": 1601,
+            "reach": 1117,
+            "likes": 26,
+            "comments": 1,
+            "shares": 0,
+            "saves": 1,
+            "total_interactions": 28,
+            "ig_reels_avg_watch_time": 9025,
+            "ig_reels_video_view_total_time": 10090340,
+            "impressions": 1601,
+            "avg_watch_seconds": 9.025,
+            "watch_time_seconds": 10090.34
           }
         }
       ],
