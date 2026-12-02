@@ -1,6 +1,6 @@
 {
   "series": "one-variable",
-  "guncellendi": "2026-12-01T02:05:50.238154+00:00",
+  "guncellendi": "2026-12-02T10:56:45.540076+00:00",
   "medyanlar": {
     "s48": {
       "youtube": 1.5,
@@ -10131,7 +10131,7 @@
           }
         }
       ],
-      "donduruldu": false,
+      "donduruldu": true,
       "gec_bos_deneme": 0,
       "yayin_zamani": "2026-11-24T01:12:41.344337+00:00",
       "subtitle": "A Lightning Storm Across the Entire Amazon Basin",
@@ -10529,6 +10529,40 @@
             "avg_watch_seconds": 7.957,
             "watch_time_seconds": 1074.239
           }
+        },
+        {
+          "ts": "2026-12-02T10:56:45.540076+00:00",
+          "yas_saat": 132.714,
+          "tiktok": {
+            "likes": 40,
+            "comments": 0,
+            "engagement_rate": 0.83,
+            "views": 5320,
+            "shares": 4,
+            "reach": 5315,
+            "watch_time_seconds": 880.15,
+            "avg_watch_seconds": 8.15
+          },
+          "instagram": {
+            "views": 219,
+            "reach": 133,
+            "likes": 5,
+            "comments": 1,
+            "shares": 0,
+            "saves": 0,
+            "total_interactions": 6,
+            "ig_reels_avg_watch_time": 7971,
+            "ig_reels_video_view_total_time": 1084088,
+            "impressions": 219,
+            "avg_watch_seconds": 7.971,
+            "watch_time_seconds": 1084.088
+          },
+          "youtube": {
+            "views": 0,
+            "likes": 0,
+            "comments": 1,
+            "favorites": 0
+          }
         }
       ],
       "donduruldu": false,
@@ -10679,5 +10713,5 @@
       "etiket": "kazanan"
     }
   ],
-  "api_cagrilari": 6
+  "api_cagrilari": 5
 }
