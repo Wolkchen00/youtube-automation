@@ -13,10 +13,10 @@
   "standalone": true,
   "publish_mode": "auto",
   "performance_feedback": true,
-  "status": "active",
+  "status": "completed",
   "priority": 10,
   "total_parts": 24,
-  "next_part": 24,
+  "next_part": 25,
   "doctrine": "galactic_experience/flythrough/KONSEPT-C.md",
   "doctrine_sha256": "9c714b9fb2bac91ed2906b379f6945e25eaae92b6c487957f676ad6483f876a1",
   "kurulum_notu": "14 Eylul 2026, Ihsan karari: bake-off'ta part 1 (Saturn) tuttu, serit SONSUZ ANTOLOJIYE cevrildi. Metot degismedi, hedef degisiyor. Doktrin: flythrough/KONSEPT-C.md v2.0. EN BUYUK RISK tekrar tuzagi: ayni anatomiyi ikinci kez cekmek uc kez olculdu ve 67 kata kadar dusus getirdi, bu yuzden families DALINAN ORTAM TURUNU tanimlar ve ardisik iki bolum ayni aileden olamaz. Yayin hatti: .github/workflows/galactic-daily.yml, epoch gun paritesi CIFT olan gunlerde bu serit uretilir, TEK gunlerde one-variable. Bu seride shot_seconds 15: Seedance 4-15 sn uretir, replenish sure dogrulamasi 14 Eylul'de motor-farkinda yapildi. 2026-11-27, Ihsan karari: serit MAGI-2'ye (Kie, 1080p, 17,6 kredi/sn) gecti; galactic kanali toplamda ucuzluyor ve daha kaliteli hedefleniyor, 'video kaliteleri bozulursa duzeltecegiz'. MAGI-2 zaman araligini ayri cekim sayip kesme koyar: tarifte zaman araligi YAZILMAZ (plan kapisi replenish.magi2_time_segments). Eski motor: seedance. Geri donus: bible engine + art_style ve series shot_plan eski degerlerine (_surumler/2026-11-27_magi2_oncesi/).",
@@ -655,12 +655,13 @@
       }
     },
     "24": {
-      "status": "qc_retry",
+      "status": "needs_human",
       "first_held_at": "2026-11-29T20:32:40.292761+00:00",
       "first_infra_held_at": "2026-11-29T20:32:40.292761+00:00",
-      "infra_retry_count": 2,
+      "infra_retry_count": 3,
       "last_reason_code": "TRANSIENT_INFRA",
-      "hold_reason": "video motoru cekim 1 icin klip teslim etmedi (saglayici tarafinda gecici ariza)"
+      "hold_reason": "video motoru cekim 1 icin klip teslim etmedi (saglayici tarafinda gecici ariza)",
+      "retry_count": 0
     }
   },
   "engagement": {

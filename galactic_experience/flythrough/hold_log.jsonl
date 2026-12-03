@@ -13,3 +13,4 @@
 {"ts": "2026-11-17T21:46:49.544896+00:00", "part": 20, "durum": "qc_retry", "kod": "QUOTA", "neden": "quota", "coherence": null}
 {"ts": "2026-11-29T20:32:40.292835+00:00", "part": 24, "durum": "qc_retry", "kod": "TRANSIENT_INFRA", "neden": "video motoru cekim 1 icin klip teslim etmedi (saglayici tarafinda gecici ariza)", "coherence": null}
 {"ts": "2026-12-01T02:06:37.341420+00:00", "part": 24, "durum": "qc_retry", "kod": "TRANSIENT_INFRA", "neden": "video motoru cekim 1 icin klip teslim etmedi (saglayici tarafinda gecici ariza)", "coherence": null}
+{"ts": "2026-12-03T15:06:07.579038+00:00", "part": 24, "durum": "needs_human", "kod": "TRANSIENT_INFRA", "neden": "video motoru cekim 1 icin klip teslim etmedi (saglayici tarafinda gecici ariza)", "coherence": null}

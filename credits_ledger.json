@@ -2663,6 +2663,14 @@
       "reserved": 900,
       "actual": 0,
       "ts": "2026-12-02T10:57:37.858027+00:00"
+    },
+    {
+      "month": "2026-12",
+      "series": "flythrough",
+      "part": 24,
+      "reserved": 900,
+      "actual": 0,
+      "ts": "2026-12-03T15:05:47.164955+00:00"
     }
   ],
   "episode_spend": {
