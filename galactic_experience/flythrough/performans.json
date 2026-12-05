@@ -1,6 +1,6 @@
 {
   "series": "flythrough",
-  "guncellendi": "2026-12-04T20:52:35.095271+00:00",
+  "guncellendi": "2026-12-05T20:30:42.536768+00:00",
   "medyanlar": {
     "s48": {
       "youtube": 2.0,
@@ -9441,6 +9441,40 @@
             "impressions": 1606,
             "avg_watch_seconds": 8.99,
             "watch_time_seconds": 10095.986
+          }
+        },
+        {
+          "ts": "2026-12-05T20:30:42.536768+00:00",
+          "yas_saat": 190.859,
+          "instagram": {
+            "views": 1611,
+            "reach": 1124,
+            "likes": 27,
+            "comments": 1,
+            "shares": 0,
+            "saves": 1,
+            "total_interactions": 29,
+            "ig_reels_avg_watch_time": 8970,
+            "ig_reels_video_view_total_time": 10109997,
+            "impressions": 1611,
+            "avg_watch_seconds": 8.97,
+            "watch_time_seconds": 10109.997
+          },
+          "youtube": {
+            "views": 5,
+            "likes": 0,
+            "comments": 1,
+            "favorites": 0
+          },
+          "tiktok": {
+            "likes": 9,
+            "comments": 0,
+            "engagement_rate": 2.03,
+            "views": 444,
+            "shares": 0,
+            "reach": 409,
+            "watch_time_seconds": 39.17,
+            "avg_watch_seconds": 5
           }
         }
       ],

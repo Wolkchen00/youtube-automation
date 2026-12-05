@@ -1,6 +1,6 @@
 {
   "series": "one-variable",
-  "guncellendi": "2026-12-04T20:52:33.062033+00:00",
+  "guncellendi": "2026-12-05T20:30:42.404201+00:00",
   "medyanlar": {
     "s48": {
       "youtube": 1.5,
@@ -10633,7 +10633,7 @@
           }
         }
       ],
-      "donduruldu": false,
+      "donduruldu": true,
       "gec_bos_deneme": 0,
       "yayin_zamani": "2026-11-26T22:13:56.413546+00:00",
       "subtitle": "A Storm Tower Rising Past the Stratosphere",
@@ -10886,5 +10886,5 @@
       "etiket": "kazanan"
     }
   ],
-  "api_cagrilari": 5
+  "api_cagrilari": 0
 }
