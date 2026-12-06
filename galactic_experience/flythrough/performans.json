@@ -1,6 +1,6 @@
 {
   "series": "flythrough",
-  "guncellendi": "2026-12-05T20:30:42.536768+00:00",
+  "guncellendi": "2026-12-06T20:32:52.102656+00:00",
   "medyanlar": {
     "s48": {
       "youtube": 2.0,
@@ -9478,7 +9478,7 @@
           }
         }
       ],
-      "donduruldu": false,
+      "donduruldu": true,
       "gec_bos_deneme": 0,
       "yayin_zamani": "2026-11-27T21:39:10.346658+00:00",
       "subtitle": "Through the Debris of Vesta",
@@ -9734,5 +9734,5 @@
       "etiket": "kazanan"
     }
   ],
-  "api_cagrilari": 5
+  "api_cagrilari": 0
 }
