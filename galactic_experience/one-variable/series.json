@@ -16,7 +16,7 @@
   "status": "active",
   "priority": 10,
   "total_parts": 120,
-  "next_part": 119,
+  "next_part": 120,
   "doctrine_sha256": "ca8016b924419462b4b26cf89033fdd367c5b00015bd919fa7cc7d174c57f1ce",
   "kurulum_notu": "14 Eylul 2026, Ihsan karari: bake-off sonrasi konsept DARALDI. Artik 'tek degisken deneyi' degil, GERCEK bir dogal afet turu IMKANSIZ olcekte. Slug KORUNDU (published.json, last_run.json, filo.json bu slug'a bagli). Doktrin: one-variable/KONSEPT-A.md v2.0. Yayin hatti: .github/workflows/galactic-daily.yml, epoch gun paritesi TEK olan gunlerde bu serit uretilir, CIFT gunlerde flythrough. one-variable.yml cron'u KAPALI KALIR, yalniz elle tetiklenir; iki hattin ayni gun calismasi cift yayin demektir. 2026-11-27, Ihsan karari: serit MAGI-2'ye (Kie, 1080p, 17,6 kredi/sn) gecti; galactic kanali toplamda ucuzluyor ve daha kaliteli hedefleniyor, 'video kaliteleri bozulursa duzeltecegiz'. MAGI-2 zaman araligini ayri cekim sayip kesme koyar: tarifte zaman araligi YAZILMAZ (plan kapisi replenish.magi2_time_segments). Eski motor: omni. Geri donus: bible engine + art_style ve series shot_plan eski degerlerine (_surumler/2026-11-27_magi2_oncesi/).",
   "auto_replenish": {
@@ -716,12 +716,13 @@
       "retry_count": 0
     },
     "119": {
-      "status": "qc_retry",
+      "status": "needs_human",
       "first_held_at": "2026-12-04T20:53:37.641199+00:00",
       "first_infra_held_at": "2026-12-04T20:53:37.641199+00:00",
-      "infra_retry_count": 2,
+      "infra_retry_count": 3,
       "last_reason_code": "TRANSIENT_INFRA",
-      "hold_reason": "video motoru cekim 1 icin klip teslim etmedi (saglayici tarafinda gecici ariza)"
+      "hold_reason": "video motoru cekim 1 icin klip teslim etmedi (saglayici tarafinda gecici ariza)",
+      "retry_count": 0
     }
   },
   "engagement": {
