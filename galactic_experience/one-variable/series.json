@@ -723,6 +723,14 @@
       "last_reason_code": "TRANSIENT_INFRA",
       "hold_reason": "video motoru cekim 1 icin klip teslim etmedi (saglayici tarafinda gecici ariza)",
       "retry_count": 0
+    },
+    "120": {
+      "status": "qc_retry",
+      "first_held_at": "2026-12-10T03:03:32.147961+00:00",
+      "first_infra_held_at": "2026-12-10T03:03:32.147961+00:00",
+      "infra_retry_count": 1,
+      "last_reason_code": "TRANSIENT_INFRA",
+      "hold_reason": "video motoru cekim 1 icin klip teslim etmedi (saglayici tarafinda gecici ariza)"
     }
   },
   "engagement": {

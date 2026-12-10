@@ -12,3 +12,4 @@
 {"ts": "2026-12-04T20:53:37.641275+00:00", "part": 119, "durum": "qc_retry", "kod": "TRANSIENT_INFRA", "neden": "video motoru cekim 1 icin klip teslim etmedi (saglayici tarafinda gecici ariza)", "coherence": null}
 {"ts": "2026-12-06T20:33:13.833222+00:00", "part": 119, "durum": "qc_retry", "kod": "TRANSIENT_INFRA", "neden": "video motoru cekim 1 icin klip teslim etmedi (saglayici tarafinda gecici ariza)", "coherence": null}
 {"ts": "2026-12-08T02:09:13.070037+00:00", "part": 119, "durum": "needs_human", "kod": "TRANSIENT_INFRA", "neden": "video motoru cekim 1 icin klip teslim etmedi (saglayici tarafinda gecici ariza)", "coherence": null}
+{"ts": "2026-12-10T03:03:32.148042+00:00", "part": 120, "durum": "qc_retry", "kod": "TRANSIENT_INFRA", "neden": "video motoru cekim 1 icin klip teslim etmedi (saglayici tarafinda gecici ariza)", "coherence": null}
