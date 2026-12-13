@@ -1,0 +1,82 @@
+{
+  "generated_at": "2026-12-13T23:36:28.274311+00:00",
+  "snapshot_date": "2026-12-13",
+  "period": "2026-12-07 to 2026-12-13",
+  "channels": {
+    "shadowedhistory": {
+      "stats": {
+        "subs": 137,
+        "total_views": 124432,
+        "total_videos": 319
+      },
+      "videos_last_7_days": [],
+      "views_30d_median": 89
+    },
+    "the_unfinished": {
+      "stats": {
+        "subs": 2780,
+        "total_views": 889873,
+        "total_videos": 93
+      },
+      "videos_last_7_days": [
+        {
+          "video_id": "2QEQduO2pIc",
+          "title": "Hizmetçiyi hırsız sandılar. Küpe, suçlayanın kolundaydı. 🤐 | Beni Hizmetçi Sandılar 3. Bölüm",
+          "published": "2026-12-13T16:00:37Z",
+          "views": 66684,
+          "views_48h": null,
+          "views_48h_reason": "warmup"
+        },
+        {
+          "video_id": "Rjww1Rqe15A",
+          "title": "Oğlunun düğününde kocasının sırrını öğrendi 💔 | Bir Kez Olsun 59-65. Bölüm Tek Parça",
+          "published": "2026-12-13T16:00:07Z",
+          "views": 88,
+          "views_48h": null,
+          "views_48h_reason": "warmup"
+        },
+        {
+          "video_id": "EXPfotAsbEE",
+          "title": "Maaşı yarıya kesildi. Hizmetçi iki cümleyle geri aldı. 👏 | Beni Hizmetçi Sandılar 2. Bölüm",
+          "published": "2026-12-12T16:00:24Z",
+          "views": 487257,
+          "views_48h": null,
+          "views_48h_reason": "warmup"
+        },
+        {
+          "video_id": "Kupz4tCmPPw",
+          "title": "Nişan sofrasına hapisten çıkan babası geldi 😱 | Bir Kez Olsun 49-58. Bölüm Tek Parça",
+          "published": "2026-12-11T16:00:29Z",
+          "views": 291,
+          "views_48h": 291,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "S-EMvOkmRlc",
+          "title": "Hanımefendi, oğluna istediği varise mermer sildirdi. 😳 | Beni Hizmetçi Sandılar 1. Bölüm",
+          "published": "2026-12-11T16:00:18Z",
+          "views": 290214,
+          "views_48h": 290214,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "qob6oQvfKBU",
+          "title": "\"Ya o kız ya biz\" dediler, o kızı seçti ❤️ | Bir Kez Olsun 37-48. Bölüm Tek Parça",
+          "published": "2026-12-09T16:00:09Z",
+          "views": 164,
+          "views_48h": 119,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "LRDelFR6TtY",
+          "title": "Hapisteki babasına öyle bir cevap verdi ki 🔥 | Bir Kez Olsun 25-36. Bölüm Tek Parça",
+          "published": "2026-12-07T16:00:16Z",
+          "views": 116,
+          "views_48h": 34,
+          "views_48h_reason": null
+        }
+      ],
+      "views_30d_median": 3332
+    }
+  }
+}
