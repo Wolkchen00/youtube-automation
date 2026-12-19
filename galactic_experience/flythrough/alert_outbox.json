@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "ts": "2026-12-19T17:06:37.736662+00:00",
+    "series_slug": "flythrough",
+    "text": "🔴 *Flythrough*: 'flythrough' kuyruğu boş (part 25/24) ve oto-ikmal yeni bölüm yazamadı ,  bu kanala bugün video ÇIKMIYOR.",
+    "attempt_count": 1,
+    "last_error": "ConnectionError: Telegram baglanti hatasi"
+  }
+]
