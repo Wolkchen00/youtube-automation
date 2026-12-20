@@ -1,0 +1,106 @@
+{
+  "generated_at": "2026-12-20T14:11:22.830675+00:00",
+  "snapshot_date": "2026-12-20",
+  "period": "2026-12-14 to 2026-12-20",
+  "channels": {
+    "shadowedhistory": {
+      "stats": {
+        "subs": 137,
+        "total_views": 124477,
+        "total_videos": 319
+      },
+      "videos_last_7_days": [],
+      "views_30d_median": 90
+    },
+    "the_unfinished": {
+      "stats": {
+        "subs": 9440,
+        "total_views": 3858700,
+        "total_videos": 101
+      },
+      "videos_last_7_days": [
+        {
+          "video_id": "EU4v-QRDzZo",
+          "title": "Hizmetçi kovuldu. 44 yıllık kahya eldivenlerini çıkardı. 🧤 | Beni Hizmetçi Sandılar 9. Bölüm",
+          "published": "2026-12-19T16:00:26Z",
+          "views": 119056,
+          "views_48h": null,
+          "views_48h_reason": "warmup"
+        },
+        {
+          "video_id": "zGXz7J3E8Tw",
+          "title": "Holding \"Cenevre'de\" dedi. Hanımefendinin eli havada kaldı. ✋ | Beni Hizmetçi Sandılar 8. Bölüm",
+          "published": "2026-12-18T17:30:31Z",
+          "views": 176362,
+          "views_48h": 176362,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "WAETci3NwoE",
+          "title": "Hizmetçi varis mi? Hanımefendi holdingi aradı. 📞 | Beni Hizmetçi Sandılar 7. Bölüm",
+          "published": "2026-12-17T16:00:40Z",
+          "views": 392932,
+          "views_48h": 367042,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "nO5Z1fmdMJM",
+          "title": "Kocasının metresini herkesin önünde kovdu 🔥 | Bir Kez Olsun 75-84. Bölüm Tek Parça",
+          "published": "2026-12-17T16:00:16Z",
+          "views": 899,
+          "views_48h": 621,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "WcboTDJxB4c",
+          "title": "Hizmetçiyi ezen Hanımefendi de yalıya beş parasız gelmiş. 😮 | Beni Hizmetçi Sandılar 6. Bölüm",
+          "published": "2026-12-16T16:00:39Z",
+          "views": 298541,
+          "views_48h": 263083,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "MY_jhhV7_qk",
+          "title": "Aldatıldığını öğrendi, kimseye belli etmedi 🤫 | Bir Kez Olsun 66-74. Bölüm Tek Parça",
+          "published": "2026-12-15T16:00:26Z",
+          "views": 1196,
+          "views_48h": 795,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "_jO0bPU9Qvc",
+          "title": "Hanımefendi hizmetçiye \"Taşımı çizdin!\" dedi. Taş camdı. 💎 | Beni Hizmetçi Sandılar 5. Bölüm",
+          "published": "2026-12-15T16:00:04Z",
+          "views": 373411,
+          "views_48h": 280063,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "IGCHY0OjsSw",
+          "title": "Babaanne yalının borcunu almış. Torunu orada hizmetçiydi. 🤫 | Beni Hizmetçi Sandılar 4. Bölüm",
+          "published": "2026-12-14T16:00:23Z",
+          "views": 390632,
+          "views_48h": 299098,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "2QEQduO2pIc",
+          "title": "Hizmetçiyi hırsız sandılar. Küpe, suçlayanın kolundaydı. 🤐 | Beni Hizmetçi Sandılar 3. Bölüm",
+          "published": "2026-12-13T16:00:37Z",
+          "views": 394941,
+          "views_48h": 218406,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "Rjww1Rqe15A",
+          "title": "Oğlunun düğününde kocasının sırrını öğrendi 💔 | Bir Kez Olsun 59-65. Bölüm Tek Parça",
+          "published": "2026-12-13T16:00:07Z",
+          "views": 969,
+          "views_48h": 462,
+          "views_48h_reason": null
+        }
+      ],
+      "views_30d_median": 8754.5
+    }
+  }
+}
