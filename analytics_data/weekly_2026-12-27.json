@@ -1,0 +1,90 @@
+{
+  "generated_at": "2026-12-27T15:12:14.989565+00:00",
+  "snapshot_date": "2026-12-27",
+  "period": "2026-12-21 to 2026-12-27",
+  "channels": {
+    "shadowedhistory": {
+      "stats": {
+        "subs": 136,
+        "total_views": 124516,
+        "total_videos": 319
+      },
+      "videos_last_7_days": [],
+      "views_30d_median": null
+    },
+    "the_unfinished": {
+      "stats": {
+        "subs": 13500,
+        "total_views": 6531888,
+        "total_videos": 109
+      },
+      "videos_last_7_days": [
+        {
+          "video_id": "hYZ03SnDLNo",
+          "title": "SEZON FİNALİ: Önlüğü kim giysin? 💔 | Beni Hizmetçi Sandılar 16. Bölüm",
+          "published": "2026-12-26T16:00:35Z",
+          "views": 99268,
+          "views_48h": null,
+          "views_48h_reason": "warmup"
+        },
+        {
+          "video_id": "nSeJbZ5JAeQ",
+          "title": "Hizmetçi sandılar, varis çıktı 💔 Beni Hizmetçi Sandılar | Tüm Sezon Tek Parça (1-16. Bölüm)",
+          "published": "2026-12-25T17:42:19Z",
+          "views": 146522,
+          "views_48h": 146522,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "A_HrK0SU-f0",
+          "title": "Hanımefendi tokayı kendi eliyle geri verdi. 🌸 | Beni Hizmetçi Sandılar 15. Bölüm",
+          "published": "2026-12-25T16:00:01Z",
+          "views": 195098,
+          "views_48h": 195098,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "-thV-zcSFnE",
+          "title": "Otuz gün bitti. Fincan bu kez Hanımefendinin elinden düştü. ☕ | Beni Hizmetçi Sandılar 14. Bölüm",
+          "published": "2026-12-24T16:00:28Z",
+          "views": 444189,
+          "views_48h": 394625,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "glLE3C7sUYs",
+          "title": "Hanımefendi \"Kız! Kapıyı aç!\" dedi. Hayatının hatasıydı. 🚪 | Beni Hizmetçi Sandılar 13. Bölüm",
+          "published": "2026-12-23T16:00:37Z",
+          "views": 377684,
+          "views_48h": 334580,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "NnDFRXkBdOY",
+          "title": "Toka, fotoğraftakinin ikiziydi. Hanımefendi görmezden geldi. 🙄 | Beni Hizmetçi Sandılar 12. Bölüm",
+          "published": "2026-12-22T16:00:28Z",
+          "views": 210388,
+          "views_48h": 193321,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "UY0o6kMQd_s",
+          "title": "Eski fotoğraftaki toka vitrindeydi. Emir sonunda sordu. 📸 | Beni Hizmetçi Sandılar 11. Bölüm",
+          "published": "2026-12-21T16:00:07Z",
+          "views": 263931,
+          "views_48h": 213766,
+          "views_48h_reason": null
+        },
+        {
+          "video_id": "yXBZI6R01ag",
+          "title": "Varisi reddeden adamın üçüncü mektubu babaanneyi ağlattı. 💌 | Beni Hizmetçi Sandılar 10. Bölüm",
+          "published": "2026-12-20T16:00:29Z",
+          "views": 195711,
+          "views_48h": 153243,
+          "views_48h_reason": null
+        }
+      ],
+      "views_30d_median": 114189.0
+    }
+  }
+}
